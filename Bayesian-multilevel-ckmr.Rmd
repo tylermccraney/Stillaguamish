@@ -1,0 +1,291 @@
+---
+title: "Bayesian Multilevel CKMR Modeling"
+author: "Tyler McCraney"
+output: github_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message=FALSE, warning=FALSE)
+```
+
+```{r}
+library(tidyverse)
+library(brms)
+
+# Import Data (2008-2022)
+dat <- 
+  read.table(
+    "~/Google Drive/My Drive/Stillaguamish/BayesianCKMR/Smith_et_al_2024_tab3.txt", 
+    header=TRUE)
+
+# Center for numerical stability
+dat <- mutate(dat, Year=BY-2015, Time=BY-2007)
+
+# Define smooth Hypergeometric family (mu = UNOBSERVED individuals > 0)
+lp_hyper_smooth <- custom_family(
+  name="lp_hyper_smooth",
+  dpars="mu",
+  links="log",
+  type="int",
+  vars=c("vint1[n]", "vint2[n]")
+)
+
+stan_hyper_smooth <- "
+  real lp_hyper_smooth_lpmf(int R, real mu, int C, int M) {
+    // Total population N = observed unique individuals + unobserved (mu)
+    real U = C - R + M;
+    real N = U + mu;
+    real log_choose_M_R = lchoose(M, R);
+    real log_choose_NM_CR = lgamma(N - M + 1) - lgamma(C - R + 1) - lgamma(N - M - C + R + 1);
+    real log_choose_N_C = lgamma(N + 1) - lgamma(C + 1) - lgamma(N - C + 1);
+    return log_choose_M_R + log_choose_NM_CR - log_choose_N_C;
+  }
+"
+stanvars <- stanvar(scode=stan_hyper_smooth, block="functions")
+
+
+# fit intercept-only model
+fit <- brm(
+  formula=R|vint(C, M) ~ 1,
+  data=dat,
+  family=lp_hyper_smooth,
+  stanvars=stanvars,
+  save_pars=save_pars(all=TRUE),
+  # cores=4,
+  iter=4000,
+  warmup=2000, 
+  init=0,
+  control=list(adapt_delta=0.99))
+
+fit
+
+plot(fit)
+
+# fit random intercept model
+fit_re <- brm(
+  formula=R|vint(C, M) ~ 1 + (1|BY),
+  data=dat,
+  family=lp_hyper_smooth,
+  stanvars=stanvars,
+  prior=c(prior(exponential(3), class="sd")),
+  # cores=4,
+  save_pars=save_pars(all=TRUE),
+  control=list(adapt_delta=0.99))
+
+fit_re
+
+plot(fit_re)
+
+# fit random intercept model w/ smooth trend
+fit_spline <- brm(
+  formula=R|vint(C, M) ~ 1 + s(Year, k=5) + (1|BY),
+  data=dat,
+  family=lp_hyper_smooth,
+  stanvars=stanvars,
+  prior=c(
+    prior(exponential(3), class="sd"),
+    prior(exponential(3), class="sds")),
+  # cores=4,
+  save_pars=save_pars(all=TRUE),
+  control=list(adapt_delta=0.99))
+
+fit_spline
+
+plot(fit_spline)
+
+# fit model w/ Gaussian Process
+fit_gp <- brm(
+  formula=R|vint(C, M) ~ 1 + gp(Year),
+  data=dat,
+  family=lp_hyper_smooth,
+  stanvars=stanvars,
+  prior=c(prior(exponential(3), class="sdgp")),
+  # cores=4, 
+  iter=4000, 
+  warmup=2000,
+  init=0,
+  save_pars=save_pars(all=TRUE),
+  control=list(adapt_delta=0.99))
+
+fit_gp
+
+plot(fit_gp)
+
+# recover total population draws N_t = U_t + N_unobs_t
+N_unobs_draws <- exp(posterior_linpred(fit))
+
+N_unobs_draws_re <- exp(posterior_linpred(fit_re))
+
+N_unobs_draws_spline <- exp(posterior_linpred(fit_spline))
+
+N_unobs_draws_gp <- exp(posterior_linpred(fit_gp))
+
+U_vec <- dat$C - dat$R + dat$M
+
+N_total_draws <- sweep(N_unobs_draws, 2, U_vec, "+")
+
+N_total_draws_re <- sweep(N_unobs_draws_re, 2, U_vec, "+")
+
+N_total_draws_spline <- sweep(N_unobs_draws_spline, 2, U_vec, "+")
+
+N_total_draws_gp <- sweep(N_unobs_draws_gp, 2, U_vec, "+")
+
+
+(
+  summary_null <- data.frame(
+    year=dat$BY,
+    observed_min=U_vec,
+    N_median=apply(N_total_draws, 2, median) |> round(),
+    N_low95 =apply(N_total_draws, 2, quantile, 0.025) |> round(),
+    N_high95=apply(N_total_draws, 2, quantile, 0.975) |> round())
+)
+
+(
+  summary_re <- data.frame(
+    year=dat$BY,
+    observed_min=U_vec,
+    N_median=apply(N_total_draws_re, 2, median) |> round(),
+    N_low95 =apply(N_total_draws_re, 2, quantile, 0.025) |> round(),
+    N_high95=apply(N_total_draws_re, 2, quantile, 0.975) |> round())
+)
+
+(
+  summary_spline <- data.frame(
+    year=dat$BY,
+    observed_min=U_vec,
+    N_median=apply(N_total_draws_spline, 2, median) |> round(),
+    N_low95 =apply(N_total_draws_spline, 2, quantile, 0.025) |> round(),
+    N_high95=apply(N_total_draws_spline, 2, quantile, 0.975) |> round())
+)
+
+(
+  summary_gp <- data.frame(
+    year=dat$BY,
+    observed_min=U_vec,
+    N_median=apply(N_total_draws_gp, 2, median) |> round(),
+    N_low95 =apply(N_total_draws_gp, 2, quantile, 0.025) |> round(),
+    N_high95=apply(N_total_draws_gp, 2, quantile, 0.975) |> round())
+)
+
+
+# Pointwise log-likelihood function required by brms::loo()
+log_lik_lp_hyper_smooth <- function(i, prep) {
+  mu <- brms::get_dpar(prep, "mu", i=i)
+  R <- prep$data$Y[i]
+  C <- prep$data$vint1[i]
+  M <- prep$data$vint2[i]
+  U <- C - R + M
+  N <- U + mu
+  log_choose_M_R <- lchoose(M, R)
+  log_choose_NM_CR <- lgamma(N - M + 1) - lgamma(C - R + 1) - lgamma(N - M - C + R + 1)
+  log_choose_N_C <- lgamma(N + 1) - lgamma(C + 1) - lgamma(N - C + 1)
+  return(log_choose_M_R + log_choose_NM_CR - log_choose_N_C)}
+
+# compute LOO-CV for each model
+fit <- add_criterion(fit, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+  
+fit_re <- add_criterion(fit_re, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+
+fit_spline <- add_criterion(fit_spline, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+
+fit_gp <- add_criterion(fit_gp, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+
+# compare predictive accuracy
+loo_compare(fit, fit_re, fit_spline, fit_gp)
+
+
+# 
+plot_df_re <- 
+  mutate(
+    dat,
+    observed_min=U_vec,
+    chapman_est=((M + 1) * (C + 1) / (R + 1)) - 1,
+    N_mean=apply(N_total_draws_re, 2, mean),
+    N_low50=apply(N_total_draws_re, 2, quantile, 0.25),
+    N_high50=apply(N_total_draws_re, 2, quantile, 0.75),
+    N_low95=apply(N_total_draws_re, 2, quantile, 0.025),
+    N_high95=apply(N_total_draws_re, 2, quantile, 0.975))
+
+ggplot(plot_df_re, aes(x=BY)) +
+  geom_col(aes(y=N_redd, color="Redd-Based Estimate"), fill="grey85", width=0.5) +
+  geom_ribbon(aes(ymin=N_low95, ymax=N_high95, fill="95% Credible Interval"), alpha=0.20) +
+  geom_line(aes(y=N_mean, color="Bayesian Posterior mean")) +
+  geom_point(aes(y=chapman_est, shape="Chapman Point Estimate"), color="black", size=2.5, stroke=1) +
+  scale_x_continuous(breaks=seq(2008, 2022, by=2)) +
+  scale_fill_manual(name=NULL, values=c("95% Credible Interval"="#2b8cbe", "50% Credible Interval"="#2b8cbe")) +
+  scale_color_manual(name=NULL, values=c("Bayesian Posterior mean"="#08589e", "Redd-Based Estimate"="grey55")) +
+  scale_shape_manual(name=NULL, values=c("Chapman Point Estimate"=4)) +
+  labs(
+    title="Hypergeometric Lincoln-Petersen with partial pooling",
+    x="Year",
+    y="Estimated Escapement (N)") +
+  theme_minimal(base_size=13) +
+  theme(
+    legend.position="bottom",
+    panel.grid.major.x=element_blank(), 
+    panel.grid.minor.x=element_blank())
+
+#
+plot_df_spline <- 
+  mutate(
+    dat,
+    observed_min=U_vec,
+    chapman_est=((M + 1) * (C + 1) / (R + 1)) - 1,
+    N_mean=apply(N_total_draws_spline, 2, mean),
+    N_low50=apply(N_total_draws_spline, 2, quantile, 0.25),
+    N_high50=apply(N_total_draws_spline, 2, quantile, 0.75),
+    N_low95=apply(N_total_draws_spline, 2, quantile, 0.025),
+    N_high95=apply(N_total_draws_spline, 2, quantile, 0.975))
+
+# 3. Plot multi-year population trajectory
+ggplot(plot_df_spline, aes(x=BY)) +
+  geom_col(aes(y=N_redd, color="Redd-Based Estimate"), fill="grey85", width=0.5) +
+  geom_ribbon(aes(ymin=N_low95, ymax=N_high95, fill="95% Credible Interval"), alpha=0.20) +
+  geom_line(aes(y=N_mean, color="Bayesian Posterior mean")) +
+  geom_point(aes(y=chapman_est, shape="Chapman Point Estimate"), color="black", size=2.5, stroke=1) +
+  scale_x_continuous(breaks=seq(2008, 2022, by=2)) +
+  scale_fill_manual(name=NULL, values=c("95% Credible Interval"="#2b8cbe", "50% Credible Interval"="#2b8cbe")) +
+  scale_color_manual(name=NULL, values=c("Bayesian Posterior mean"="#08589e", "Redd-Based Estimate"="grey55")) +
+  scale_shape_manual(name=NULL, values=c("Chapman Point Estimate"=4)) +
+  labs(
+    title="Hypergeometric Lincoln-Petersen state-space spline with partial pooling",
+    x="Year",
+    y="Estimated Escapement (N)") +
+  theme_minimal(base_size=13) +
+  theme(
+    legend.position="bottom",
+    panel.grid.major.x=element_blank(), 
+    panel.grid.minor.x=element_blank())
+
+#
+plot_df_gp <- 
+  mutate(
+    dat,
+    observed_min=U_vec,
+    chapman_est=((M + 1) * (C + 1) / (R + 1)) - 1,
+    N_mean=apply(N_total_draws_gp, 2, mean),
+    N_low50=apply(N_total_draws_gp, 2, quantile, 0.25),
+    N_high50=apply(N_total_draws_gp, 2, quantile, 0.75),
+    N_low95=apply(N_total_draws_gp, 2, quantile, 0.025),
+    N_high95=apply(N_total_draws_gp, 2, quantile, 0.975))
+
+ggplot(plot_df_gp, aes(x=BY)) +
+  geom_col(aes(y=N_redd, color="Redd-Based Estimate"), fill="grey85", width=0.5) +
+  geom_ribbon(aes(ymin=N_low95, ymax=N_high95, fill="95% Credible Interval"), alpha=0.20) +
+  geom_line(aes(y=N_mean, color="Bayesian Posterior mean")) +
+  geom_point(aes(y=chapman_est, shape="Chapman Point Estimate"), color="black", size=2.5, stroke=1) +
+  scale_x_continuous(breaks=seq(2008, 2022, by=2)) +
+  scale_fill_manual(name=NULL, values=c("95% Credible Interval"="#2b8cbe", "50% Credible Interval"="#2b8cbe")) +
+  scale_color_manual(name=NULL, values=c("Bayesian Posterior mean"="#08589e", "Redd-Based Estimate"="grey55")) +
+  scale_shape_manual(name=NULL, values=c("Chapman Point Estimate"=4)) +
+  labs(
+    title="Hypergeometric Lincoln-Petersen state-space Gp with partial pooling",
+    x="Year",
+    y="Estimated Escapement (N)") +
+  theme_minimal(base_size=13) +
+  theme(
+    legend.position="bottom",
+    panel.grid.major.x=element_blank(), 
+    panel.grid.minor.x=element_blank())
+```
+
