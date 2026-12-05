@@ -66,8 +66,8 @@ fit <- brm(
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 1).
     ## Chain 1: 
-    ## Chain 1: Gradient evaluation took 1.4e-05 seconds
-    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.14 seconds.
+    ## Chain 1: Gradient evaluation took 2.5e-05 seconds
+    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.25 seconds.
     ## Chain 1: Adjust your expectations accordingly!
     ## Chain 1: 
     ## Chain 1: 
@@ -84,9 +84,9 @@ fit <- brm(
     ## Chain 1: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 1: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 1: 
-    ## Chain 1:  Elapsed Time: 0.032 seconds (Warm-up)
-    ## Chain 1:                0.048 seconds (Sampling)
-    ## Chain 1:                0.08 seconds (Total)
+    ## Chain 1:  Elapsed Time: 0.033 seconds (Warm-up)
+    ## Chain 1:                0.037 seconds (Sampling)
+    ## Chain 1:                0.07 seconds (Total)
     ## Chain 1: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 2).
@@ -110,8 +110,8 @@ fit <- brm(
     ## Chain 2: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 2: 
     ## Chain 2:  Elapsed Time: 0.032 seconds (Warm-up)
-    ## Chain 2:                0.039 seconds (Sampling)
-    ## Chain 2:                0.071 seconds (Total)
+    ## Chain 2:                0.028 seconds (Sampling)
+    ## Chain 2:                0.06 seconds (Total)
     ## Chain 2: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 3).
@@ -134,9 +134,9 @@ fit <- brm(
     ## Chain 3: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 3: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 3: 
-    ## Chain 3:  Elapsed Time: 0.031 seconds (Warm-up)
-    ## Chain 3:                0.035 seconds (Sampling)
-    ## Chain 3:                0.066 seconds (Total)
+    ## Chain 3:  Elapsed Time: 0.03 seconds (Warm-up)
+    ## Chain 3:                0.034 seconds (Sampling)
+    ## Chain 3:                0.064 seconds (Total)
     ## Chain 3: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 4).
@@ -159,9 +159,9 @@ fit <- brm(
     ## Chain 4: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 4: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 4: 
-    ## Chain 4:  Elapsed Time: 0.03 seconds (Warm-up)
-    ## Chain 4:                0.028 seconds (Sampling)
-    ## Chain 4:                0.058 seconds (Total)
+    ## Chain 4:  Elapsed Time: 0.032 seconds (Warm-up)
+    ## Chain 4:                0.039 seconds (Sampling)
+    ## Chain 4:                0.071 seconds (Total)
     ## Chain 4:
 
 ``` r
@@ -177,7 +177,7 @@ fit
     ## 
     ## Regression Coefficients:
     ##           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## Intercept     6.51      0.05     6.40     6.62 1.00     2002     1974
+    ## Intercept     6.51      0.06     6.40     6.62 1.00     2029     2141
     ## 
     ## Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
     ## and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -216,8 +216,8 @@ fit_re <- brm(
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 1).
     ## Chain 1: 
-    ## Chain 1: Gradient evaluation took 3.6e-05 seconds
-    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.36 seconds.
+    ## Chain 1: Gradient evaluation took 3.4e-05 seconds
+    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.34 seconds.
     ## Chain 1: Adjust your expectations accordingly!
     ## Chain 1: 
     ## Chain 1: 
@@ -234,9 +234,9 @@ fit_re <- brm(
     ## Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 1: 
-    ## Chain 1:  Elapsed Time: 0.124 seconds (Warm-up)
+    ## Chain 1:  Elapsed Time: 0.15 seconds (Warm-up)
     ## Chain 1:                0.09 seconds (Sampling)
-    ## Chain 1:                0.214 seconds (Total)
+    ## Chain 1:                0.24 seconds (Total)
     ## Chain 1: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 2).
@@ -259,9 +259,9 @@ fit_re <- brm(
     ## Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 2: 
-    ## Chain 2:  Elapsed Time: 0.114 seconds (Warm-up)
-    ## Chain 2:                0.094 seconds (Sampling)
-    ## Chain 2:                0.208 seconds (Total)
+    ## Chain 2:  Elapsed Time: 0.147 seconds (Warm-up)
+    ## Chain 2:                0.091 seconds (Sampling)
+    ## Chain 2:                0.238 seconds (Total)
     ## Chain 2: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 3).
@@ -291,8 +291,8 @@ fit_re <- brm(
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 4).
     ## Chain 4: 
-    ## Chain 4: Gradient evaluation took 5e-06 seconds
-    ## Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.05 seconds.
+    ## Chain 4: Gradient evaluation took 4e-06 seconds
+    ## Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.04 seconds.
     ## Chain 4: Adjust your expectations accordingly!
     ## Chain 4: 
     ## Chain 4: 
@@ -309,9 +309,9 @@ fit_re <- brm(
     ## Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 4: 
-    ## Chain 4:  Elapsed Time: 0.11 seconds (Warm-up)
-    ## Chain 4:                0.071 seconds (Sampling)
-    ## Chain 4:                0.181 seconds (Total)
+    ## Chain 4:  Elapsed Time: 0.135 seconds (Warm-up)
+    ## Chain 4:                0.09 seconds (Sampling)
+    ## Chain 4:                0.225 seconds (Total)
     ## Chain 4:
 
 ``` r
@@ -328,11 +328,11 @@ fit_re
     ## Multilevel Hyperparameters:
     ## ~BY (Number of levels: 15) 
     ##               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## sd(Intercept)     0.29      0.10     0.12     0.50 1.01     1267     1575
+    ## sd(Intercept)     0.28      0.10     0.11     0.52 1.01     1144     1785
     ## 
     ## Regression Coefficients:
     ##           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## Intercept     6.48      0.10     6.27     6.67 1.00     1840     1972
+    ## Intercept     6.49      0.10     6.29     6.69 1.00     1594     2004
     ## 
     ## Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
     ## and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -373,8 +373,8 @@ fit_spline <- brm(
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 1).
     ## Chain 1: 
-    ## Chain 1: Gradient evaluation took 4e-05 seconds
-    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.4 seconds.
+    ## Chain 1: Gradient evaluation took 3.9e-05 seconds
+    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.39 seconds.
     ## Chain 1: Adjust your expectations accordingly!
     ## Chain 1: 
     ## Chain 1: 
@@ -391,15 +391,15 @@ fit_spline <- brm(
     ## Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 1: 
-    ## Chain 1:  Elapsed Time: 0.286 seconds (Warm-up)
-    ## Chain 1:                0.197 seconds (Sampling)
-    ## Chain 1:                0.483 seconds (Total)
+    ## Chain 1:  Elapsed Time: 0.309 seconds (Warm-up)
+    ## Chain 1:                0.229 seconds (Sampling)
+    ## Chain 1:                0.538 seconds (Total)
     ## Chain 1: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 2).
     ## Chain 2: 
-    ## Chain 2: Gradient evaluation took 6e-06 seconds
-    ## Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 0.06 seconds.
+    ## Chain 2: Gradient evaluation took 5e-06 seconds
+    ## Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 0.05 seconds.
     ## Chain 2: Adjust your expectations accordingly!
     ## Chain 2: 
     ## Chain 2: 
@@ -416,15 +416,15 @@ fit_spline <- brm(
     ## Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 2: 
-    ## Chain 2:  Elapsed Time: 1.986 seconds (Warm-up)
-    ## Chain 2:                3.164 seconds (Sampling)
-    ## Chain 2:                5.15 seconds (Total)
+    ## Chain 2:  Elapsed Time: 0.302 seconds (Warm-up)
+    ## Chain 2:                0.224 seconds (Sampling)
+    ## Chain 2:                0.526 seconds (Total)
     ## Chain 2: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 3).
     ## Chain 3: 
-    ## Chain 3: Gradient evaluation took 5e-06 seconds
-    ## Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 0.05 seconds.
+    ## Chain 3: Gradient evaluation took 6e-06 seconds
+    ## Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 0.06 seconds.
     ## Chain 3: Adjust your expectations accordingly!
     ## Chain 3: 
     ## Chain 3: 
@@ -441,9 +441,9 @@ fit_spline <- brm(
     ## Chain 3: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 3: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 3: 
-    ## Chain 3:  Elapsed Time: 0.274 seconds (Warm-up)
-    ## Chain 3:                0.216 seconds (Sampling)
-    ## Chain 3:                0.49 seconds (Total)
+    ## Chain 3:  Elapsed Time: 0.329 seconds (Warm-up)
+    ## Chain 3:                0.239 seconds (Sampling)
+    ## Chain 3:                0.568 seconds (Total)
     ## Chain 3: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 4).
@@ -466,9 +466,9 @@ fit_spline <- brm(
     ## Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
     ## Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
     ## Chain 4: 
-    ## Chain 4:  Elapsed Time: 0.354 seconds (Warm-up)
-    ## Chain 4:                0.379 seconds (Sampling)
-    ## Chain 4:                0.733 seconds (Total)
+    ## Chain 4:  Elapsed Time: 0.312 seconds (Warm-up)
+    ## Chain 4:                0.186 seconds (Sampling)
+    ## Chain 4:                0.498 seconds (Total)
     ## Chain 4:
 
 ``` r
@@ -484,17 +484,17 @@ fit_spline
     ## 
     ## Smoothing Spline Hyperparameters:
     ##              Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## sds(sYear_1)     0.38      0.32     0.01     1.26 1.53     1456     1138
+    ## sds(sYear_1)     0.42      0.36     0.01     1.31 1.00     2063     2150
     ## 
     ## Multilevel Hyperparameters:
     ## ~BY (Number of levels: 15) 
     ##               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## sd(Intercept)     6.24     10.36     0.06    24.18 1.53        7       NA
+    ## sd(Intercept)     0.26      0.11     0.05     0.50 1.00      970      764
     ## 
     ## Regression Coefficients:
     ##           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## Intercept     4.78      2.95    -0.32     6.65 1.53        7       12
-    ## sYear_1       0.24      0.83    -1.44     2.00 1.06       45     1530
+    ## Intercept     6.48      0.10     6.28     6.67 1.00     1618     2246
+    ## sYear_1       0.44      0.89    -1.42     2.20 1.00     1837     2060
     ## 
     ## Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
     ## and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -536,8 +536,8 @@ fit_gp <- brm(
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 1).
     ## Chain 1: 
-    ## Chain 1: Gradient evaluation took 5.4e-05 seconds
-    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.54 seconds.
+    ## Chain 1: Gradient evaluation took 5.8e-05 seconds
+    ## Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 0.58 seconds.
     ## Chain 1: Adjust your expectations accordingly!
     ## Chain 1: 
     ## Chain 1: 
@@ -554,15 +554,15 @@ fit_gp <- brm(
     ## Chain 1: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 1: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 1: 
-    ## Chain 1:  Elapsed Time: 1.038 seconds (Warm-up)
-    ## Chain 1:                0.777 seconds (Sampling)
-    ## Chain 1:                1.815 seconds (Total)
+    ## Chain 1:  Elapsed Time: 1.11 seconds (Warm-up)
+    ## Chain 1:                1.212 seconds (Sampling)
+    ## Chain 1:                2.322 seconds (Total)
     ## Chain 1: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 2).
     ## Chain 2: 
-    ## Chain 2: Gradient evaluation took 8e-06 seconds
-    ## Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 0.08 seconds.
+    ## Chain 2: Gradient evaluation took 9e-06 seconds
+    ## Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 0.09 seconds.
     ## Chain 2: Adjust your expectations accordingly!
     ## Chain 2: 
     ## Chain 2: 
@@ -579,9 +579,9 @@ fit_gp <- brm(
     ## Chain 2: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 2: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 2: 
-    ## Chain 2:  Elapsed Time: 0.919 seconds (Warm-up)
-    ## Chain 2:                0.643 seconds (Sampling)
-    ## Chain 2:                1.562 seconds (Total)
+    ## Chain 2:  Elapsed Time: 0.981 seconds (Warm-up)
+    ## Chain 2:                0.79 seconds (Sampling)
+    ## Chain 2:                1.771 seconds (Total)
     ## Chain 2: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 3).
@@ -604,15 +604,15 @@ fit_gp <- brm(
     ## Chain 3: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 3: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 3: 
-    ## Chain 3:  Elapsed Time: 1.068 seconds (Warm-up)
-    ## Chain 3:                1.108 seconds (Sampling)
-    ## Chain 3:                2.176 seconds (Total)
+    ## Chain 3:  Elapsed Time: 0.986 seconds (Warm-up)
+    ## Chain 3:                1.031 seconds (Sampling)
+    ## Chain 3:                2.017 seconds (Total)
     ## Chain 3: 
     ## 
     ## SAMPLING FOR MODEL 'anon_model' NOW (CHAIN 4).
     ## Chain 4: 
-    ## Chain 4: Gradient evaluation took 8e-06 seconds
-    ## Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.08 seconds.
+    ## Chain 4: Gradient evaluation took 7e-06 seconds
+    ## Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.07 seconds.
     ## Chain 4: Adjust your expectations accordingly!
     ## Chain 4: 
     ## Chain 4: 
@@ -629,9 +629,9 @@ fit_gp <- brm(
     ## Chain 4: Iteration: 3600 / 4000 [ 90%]  (Sampling)
     ## Chain 4: Iteration: 4000 / 4000 [100%]  (Sampling)
     ## Chain 4: 
-    ## Chain 4:  Elapsed Time: 1.084 seconds (Warm-up)
-    ## Chain 4:                1.057 seconds (Sampling)
-    ## Chain 4:                2.141 seconds (Total)
+    ## Chain 4:  Elapsed Time: 1.146 seconds (Warm-up)
+    ## Chain 4:                1 seconds (Sampling)
+    ## Chain 4:                2.146 seconds (Total)
     ## Chain 4:
 
 ``` r
@@ -647,12 +647,12 @@ fit_gp
     ## 
     ## Gaussian Process Hyperparameters:
     ##                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## sdgp(gpYear)       0.41      0.21     0.11     0.91 1.00     1292     2288
-    ## lscale(gpYear)     0.13      0.08     0.07     0.38 1.01      856      934
+    ## sdgp(gpYear)       0.40      0.20     0.09     0.90 1.00     1603     2092
+    ## lscale(gpYear)     0.14      0.09     0.07     0.42 1.00      948     1271
     ## 
     ## Regression Coefficients:
     ##           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-    ## Intercept     6.50      0.24     6.02     6.99 1.00     3588     3592
+    ## Intercept     6.51      0.23     6.05     6.99 1.00     3162     3103
     ## 
     ## Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
     ## and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -696,21 +696,21 @@ N_total_draws_gp <- sweep(N_unobs_draws_gp, 2, U_vec, "+")
 ```
 
     ##    year observed_min N_median N_low95 N_high95
-    ## 1  2008          521     1193    1125     1270
-    ## 2  2009          767     1439    1371     1516
-    ## 3  2010          367     1039     971     1116
-    ## 4  2011          908     1580    1512     1657
-    ## 5  2012          941     1613    1545     1690
-    ## 6  2013          530     1202    1134     1279
-    ## 7  2014          165      837     769      914
-    ## 8  2015          115      787     719      864
-    ## 9  2016          388     1060     992     1137
-    ## 10 2017          441     1113    1045     1190
-    ## 11 2018          379     1051     983     1128
-    ## 12 2019          416     1088    1020     1165
-    ## 13 2020          645     1317    1249     1394
-    ## 14 2021          629     1301    1233     1378
-    ## 15 2022          692     1364    1296     1441
+    ## 1  2008          521     1193    1124     1268
+    ## 2  2009          767     1439    1370     1514
+    ## 3  2010          367     1039     970     1114
+    ## 4  2011          908     1580    1511     1655
+    ## 5  2012          941     1613    1544     1688
+    ## 6  2013          530     1202    1133     1277
+    ## 7  2014          165      837     768      912
+    ## 8  2015          115      787     718      862
+    ## 9  2016          388     1060     991     1135
+    ## 10 2017          441     1113    1044     1188
+    ## 11 2018          379     1051     982     1126
+    ## 12 2019          416     1088    1019     1163
+    ## 13 2020          645     1317    1248     1392
+    ## 14 2021          629     1301    1232     1376
+    ## 15 2022          692     1364    1295     1439
 
 ``` r
 (
@@ -724,21 +724,21 @@ N_total_draws_gp <- sweep(N_unobs_draws_gp, 2, U_vec, "+")
 ```
 
     ##    year observed_min N_median N_low95 N_high95
-    ## 1  2008          521     1424    1141     1960
-    ## 2  2009          767     1297    1154     1473
-    ## 3  2010          367      949     733     1228
-    ## 4  2011          908     1615    1428     1882
-    ## 5  2012          941     1729    1542     2003
-    ## 6  2013          530     1049     918     1218
-    ## 7  2014          165      623     423      868
-    ## 8  2015          115      638     401      935
-    ## 9  2016          388     1066     842     1406
-    ## 10 2017          441     1087     925     1311
-    ## 11 2018          379     1099     866     1478
-    ## 12 2019          416     1006     829     1233
-    ## 13 2020          645     1381    1142     1774
-    ## 14 2021          629     1462    1231     1831
-    ## 15 2022          692     1506    1327     1750
+    ## 1  2008          521     1423    1148     1942
+    ## 2  2009          767     1296    1148     1479
+    ## 3  2010          367      942     742     1207
+    ## 4  2011          908     1617    1425     1889
+    ## 5  2012          941     1728    1539     2003
+    ## 6  2013          530     1048     916     1215
+    ## 7  2014          165      623     422      883
+    ## 8  2015          115      641     399      935
+    ## 9  2016          388     1066     844     1390
+    ## 10 2017          441     1086     922     1308
+    ## 11 2018          379     1097     876     1474
+    ## 12 2019          416     1008     825     1255
+    ## 13 2020          645     1379    1146     1764
+    ## 14 2021          629     1459    1230     1832
+    ## 15 2022          692     1503    1331     1740
 
 ``` r
 (
@@ -751,22 +751,22 @@ N_total_draws_gp <- sweep(N_unobs_draws_gp, 2, U_vec, "+")
 )
 ```
 
-    ##    year observed_min N_median N_low95     N_high95
-    ## 1  2008          521     1484    1092 1.107981e+18
-    ## 2  2009          767     1331    1153 4.763469e+34
-    ## 3  2010          367      886     687 1.182000e+03
-    ## 4  2011          908     1538     908 1.830000e+03
-    ## 5  2012          941     1643     941 1.967000e+03
-    ## 6  2013          530     1011     530 1.189000e+03
-    ## 7  2014          165      568     165 8.330000e+02
-    ## 8  2015          115      567     115 8.830000e+02
-    ## 9  2016          388      987     388 1.363000e+03
-    ## 10 2017          441     1043     441 1.282000e+03
-    ## 11 2018          379     1045     379 1.442000e+03
-    ## 12 2019          416      988     416 1.261000e+03
-    ## 13 2020          645     1357     645 1.772000e+03
-    ## 14 2021          629     1442     629 1.857000e+03
-    ## 15 2022          692     1499     692 1.776000e+03
+    ##    year observed_min N_median N_low95 N_high95
+    ## 1  2008          521     1379    1080     1968
+    ## 2  2009          767     1300    1147     1486
+    ## 3  2010          367      933     730     1200
+    ## 4  2011          908     1586    1405     1851
+    ## 5  2012          941     1697    1505     1975
+    ## 6  2013          530     1039     914     1199
+    ## 7  2014          165      617     418      861
+    ## 8  2015          115      622     398      907
+    ## 9  2016          388     1040     836     1377
+    ## 10 2017          441     1083     924     1296
+    ## 11 2018          379     1101     884     1487
+    ## 12 2019          416     1033     841     1269
+    ## 13 2020          645     1422    1171     1811
+    ## 14 2021          629     1508    1260     1887
+    ## 15 2022          692     1547    1355     1794
 
 ``` r
 (
@@ -780,21 +780,21 @@ N_total_draws_gp <- sweep(N_unobs_draws_gp, 2, U_vec, "+")
 ```
 
     ##    year observed_min N_median N_low95 N_high95
-    ## 1  2008          521     1305    1075     1774
-    ## 2  2009          767     1353    1198     1536
-    ## 3  2010          367      941     754     1131
-    ## 4  2011          908     1605    1450     1844
-    ## 5  2012          941     1657    1489     1904
-    ## 6  2013          530     1052     925     1200
-    ## 7  2014          165      566     406      810
-    ## 8  2015          115      563     386      791
-    ## 9  2016          388      967     798     1198
-    ## 10 2017          441     1101     951     1322
-    ## 11 2018          379     1043     870     1286
-    ## 12 2019          416     1084     886     1315
-    ## 13 2020          645     1404    1205     1686
-    ## 14 2021          629     1495    1293     1809
-    ## 15 2022          692     1545    1362     1789
+    ## 1  2008          521     1299    1072     1805
+    ## 2  2009          767     1359    1197     1538
+    ## 3  2010          367      942     752     1135
+    ## 4  2011          908     1604    1448     1856
+    ## 5  2012          941     1653    1484     1916
+    ## 6  2013          530     1054     928     1202
+    ## 7  2014          165      569     409      814
+    ## 8  2015          115      568     387      788
+    ## 9  2016          388      969     798     1200
+    ## 10 2017          441     1101     950     1318
+    ## 11 2018          379     1046     874     1278
+    ## 12 2019          416     1087     895     1309
+    ## 13 2020          645     1401    1205     1687
+    ## 14 2021          629     1487    1287     1822
+    ## 15 2022          692     1544    1352     1792
 
 ``` r
 # Pointwise log-likelihood function required by brms::loo()
@@ -816,23 +816,7 @@ fit <- add_criterion(fit, criterion=c("loo", "waic"), moment_match=TRUE, reloo=T
 fit_re <- add_criterion(fit_re, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
 
 fit_spline <- add_criterion(fit_spline, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
-```
 
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-    ## Error in validate_ll(log_ratios) : NAs not allowed in input.
-
-``` r
 fit_gp <- add_criterion(fit_gp, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
 
 # compare predictive accuracy
@@ -840,10 +824,10 @@ loo_compare(fit, fit_re, fit_spline, fit_gp)
 ```
 
     ##       model elpd_diff se_diff p_worse diag_diff diag_elpd
-    ##  fit_spline       0.0     0.0      NA                    
-    ##      fit_re   -1077.0  1086.7    0.84   N < 100          
-    ##      fit_gp   -1078.2  1086.0    0.84   N < 100          
-    ##         fit   -1082.6  1087.0    0.84   N < 100
+    ##      fit_re       0.0     0.0      NA                    
+    ##  fit_spline      -0.9     1.6    0.71   N < 100          
+    ##      fit_gp      -0.9     2.4    0.64   N < 100          
+    ##         fit      -5.7     2.8    0.98   N < 100
 
 ``` r
 # 
