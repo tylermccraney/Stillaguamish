@@ -1,5 +1,5 @@
 ---
-title: "Bayesian Multilevel CKMR Model"
+title: "Hierarchical Bayesian Models for Close-Kin Mark-Recapture"
 author: "Tyler McCraney"
 output: github_document
 ---
@@ -12,18 +12,18 @@ knitr::opts_chunk$set(message=FALSE, warning=FALSE)
 library(tidyverse)
 library(brms)
 
-# Import Data (2008-2022)
+# import Data (2008-2022)
 dat <- 
   read.table(
     "~/Google Drive/My Drive/Stillaguamish/BayesianCKMR/Smith_et_al_2024_tab3.txt", 
     header=TRUE)
 
-# Center for numerical stability
+# center for numerical stability
 dat <- mutate(dat, Year=BY-2015, Time=BY-2007)
 
 dat
 
-# Define smooth Hypergeometric family (mu = UNOBSERVED individuals > 0)
+# define smooth Hypergeometric family (mu = unobserved individuals > 0)
 lp_hyp <- custom_family(
   name="lp_hyp",
   dpars="mu",
@@ -34,7 +34,7 @@ lp_hyp <- custom_family(
 
 stan_hyp <- "
   real lp_hyp_lpmf(int R, real mu, int C, int M) {
-    // Total population N = observed unique individuals + unobserved (mu)
+    // total population N = observed unique individuals + unobserved (mu)
     real U = C - R + M;
     real N = U + mu;
     real log_choose_M_R = lchoose(M, R);
@@ -48,7 +48,9 @@ stanvars <- stanvar(scode=stan_hyp, block="functions")
 
 # fit intercept-only model
 fit <- brm(
-  formula=R|vint(C, M) ~ 1,
+  formula=bf(
+    R | vint(C, M) ~ 1
+    ),
   data=dat,
   family=lp_hyp,
   stanvars=stanvars,
@@ -64,7 +66,9 @@ plot(fit)
 
 # fit random intercept model
 fit_re <- brm(
-  formula=R|vint(C, M) ~ 1 + (1|BY),
+  formula=bf(
+    R | vint(C, M) ~ 1 + (1 | BY)
+    ),
   data=dat,
   family=lp_hyp,
   stanvars=stanvars,
@@ -78,7 +82,9 @@ plot(fit_re)
 
 # fit random intercept model w/ smooth spline
 fit_spline <- brm(
-  formula=R|vint(C, M) ~ 1 + s(Year, k=4) + (1|BY),
+  formula=bf(
+    R | vint(C, M) ~ 1 + s(Year, k=4) + (1 | BY)
+    ),
   data=dat,
   family=lp_hyp,
   stanvars=stanvars,
@@ -92,7 +98,7 @@ fit_spline
 
 plot(fit_spline)
 
-# recover total population draws N_t = U_t + N_unobs_t
+# recover total population draws: N_t = U_t + N_unobs_t
 N_unobs_draws <- exp(posterior_linpred(fit))
 
 N_unobs_draws_re <- exp(posterior_linpred(fit_re))
@@ -146,7 +152,7 @@ posterior_predict_lp_hyp <- function(i, prep, ...){
 posterior_epred_lp_hyp <- function(prep){
   brms::get_dpar(prep, "mu")}
 
-# Pointwise log-likelihood function required by brms::loo()
+# pointwise log-likelihood function required by brms::loo()
 log_lik_lp_hyp <- function(i, prep) {
   mu <- brms::get_dpar(prep, "mu", i=i)
   R <- prep$data$Y[i]
@@ -210,8 +216,8 @@ ggplot(plot_df_cand) +
   scale_colour_manual(name=NULL, values=c("Partial Pooling"="#2b8cbe", "No Pooling"="#9b8cbe", "Redd-Based"="grey85"), aesthetics=c("colour", "fill")) +
   scale_shape_manual(name=NULL, values=c("Chapman MLE"=4)) +
   labs(
-    title="Hypergeometric Lincoln-Petersen CKMR",
-    subtitle=expression("Posterior Median " %+-% "95% Credible Interval"),
+    title="Hierarchical Bayesian Hypergeometric Lincoln-Petersen CKMR",
+    subtitle=expression("Posterior Median "%+-%~"95% Credible Interval"),
     x=NULL,
     y="Escapement (N)") +
   theme_minimal(base_size=13) +
@@ -219,19 +225,16 @@ ggplot(plot_df_cand) +
     legend.position="bottom",
     panel.grid.major.x=element_blank(), 
     panel.grid.minor.x=element_blank())
-
-
-
-
-
 ```
 
-Let _N_ be the total spawning population (adults that survived to the spawning grounds, which is what _C_ and carcasses directly sample), and let _s_ ∈ (0, 1) be the pre-spawn survival probability of migrating adults:
- - $M_{c}$: Number of genotyped carcasses (100% survived to spawn).
- - $R_{c}$: Unique parent assignments matched to genotyped carcasses.
- - $M_{m}$: Number of genotyped migrating adults sampled en route.
- - $R_{m}$: Unique parent assignments matched to migrating adults.
- - $C$: Total unique parents inferred from the offspring sample.
+### Extending model to incorporate migrating adults while accounting for pre-spawn mortality and(or) spawning grounds not surveyed for carcasses (dropout).  
+
+Let _N_ be the total spawning population (adults that survived to the spawning grounds, which is what _C_ and carcasses directly sample), and let _s_ ∈ (0, 1) be the pre-spawn survival probability of migrating adults:  
+ - $M_c$: Number of genotyped carcasses (100% survived to spawn).  
+ - $R_c$: Unique parent assignments matched to genotyped carcasses.  
+ - $M_m$: Number of genotyped migrating adults sampled en route.  
+ - $R_m$: Unique parent assignments matched to migrating adults.  
+ - $C$: Total unique parents inferred from the offspring sample.  
 
 ```{r}
 cm <- 
@@ -272,14 +275,16 @@ stan_hyp_dropout <- "
 
 stanvars_dropout <- stanvar(scode=stan_hyp_dropout, block="functions")
 
+# fit intercept-only model
 fit_dropout <- brm(
   formula=bf(
-    Rc|vint(C, Mc, Rm, Mm) ~ 1,
-    s ~ 1),
+    Rc | vint(C, Mc, Rm, Mm) ~ 1,
+    s ~ 1
+    ),
   data=cm,
   family=lp_hyp_dropout,
   stanvars=stanvars_dropout,
-  prior=c(prior(normal(0, 1.5), class="Intercept", dpar="s")), # weakly inform. prior on survival
+  prior=c(prior(normal(0, 1), class="Intercept", dpar="s")), # weakly inform. prior on survival
   iter=4000,
   warmup=2000,
   init=0,
@@ -289,6 +294,57 @@ fit_dropout <- brm(
 fit_dropout
 
 plot(fit_dropout)
+
+
+# fit random intercept model
+# partial pooling of variance for N and s
+fit_dropout_re <- brm(
+  formula=bf(
+    Rc | vint(C, Mc, Rm, Mm) ~ 1 + (1 | BY),
+    s ~ 1 + (1 | BY)
+    ),
+  data=cm,
+  family=lp_hyp_dropout,
+  stanvars=stanvars_dropout,
+  prior=c(
+    prior(exponential(3), class="sd", dpar="mu"),
+    prior(normal(0, 1), class="Intercept", dpar="s"), # weakly informative prior on s
+    prior(exponential(3), class="sd", dpar="s")),
+  iter=4000,
+  warmup=2000,
+  init=0,
+  save_pars=save_pars(all=TRUE),
+  control=list(adapt_delta=0.99))
+
+fit_dropout_re
+
+plot(fit_dropout_re)
+
+
+fit_dropout_spline <- brm(
+  formula=bf(
+    Rc | vint(C, Mc, Rm, Mm) ~ 1 + s(Year, k=4) + (1 | BY),
+    s ~ 1 + s(Year, k=4) + (1 | BY)
+    ),
+  data=cm,
+  family=lp_hyp_dropout,
+  stanvars=stanvars_dropout,
+  prior=c(
+    prior(exponential(3), class="sd", dpar="mu"),
+    prior(exponential(3), class="sds", dpar="mu"),
+    prior(normal(0, 1), class="Intercept", dpar="s"), # weakly informative prior on s
+    prior(exponential(3), class="sd", dpar="s"),
+    prior(exponential(3), class="sds", dpar="s")),
+  iter=4000,
+  warmup=2000,
+  init=0,
+  save_pars=save_pars(all=TRUE),
+  control=list(adapt_delta=0.99))
+
+fit_dropout_spline
+
+plot(fit_dropout_spline, ask=FALSE)
+
 
 log_lik_lp_hyp_dropout <- function(i, prep){
   mu <- brms::get_dpar(prep, "mu", i=i)
@@ -312,17 +368,17 @@ log_lik_lp_hyp_dropout <- function(i, prep){
 
 
 posterior_epred_lp_hyp_dropout <- function(prep){
-  # If user requests a specific dpar (e.g., dpar="s" or dpar="mu"), return it directly
+  # if user requests a specific dpar (e.g., dpar="s" or dpar="mu"), return it directly
   dpar <- prep$dpar
   if (!is.null(dpar)){return(brms::get_dpar(prep, dpar))}
-  # Otherwise, return expected value of the response E[Rc]=Mc * (C / N)
+  # otherwise, return expected value of the response: E[Rc] = Mc * (C / N)
   mu <- brms::get_dpar(prep, "mu") # matrix: draws x observations
   Rc <- prep$data$Y
   C <- prep$data$vint1
   Mc <- prep$data$vint2
   U_spawn <- C-Rc+Mc
   N <- sweep(mu, 2, U_spawn, "+")
-  # Expected carcass matches across draws and observations
+  # expected carcass matches across draws and observations
   E_Rc <- sweep(1/N, 2, Mc*C, "*")
   return(E_Rc)}
 
@@ -336,4 +392,43 @@ posterior_predict_lp_hyp_dropout <- function(i, prep, ...){
   N <- round(U_spawn+mu)
   rhyper(nn=length(mu), m=C, n=N-C, k=Mc)}
 
+
+summarize_dropout_fit <- function(fit_obj, df){
+  N_unobs <- posterior_linpred(fit_obj, dpar="mu", transform=TRUE)
+  s_draws <- posterior_linpred(fit_obj, dpar="s", transform=TRUE)
+  U_spawn <- df$C-df$Rc+df$Mc
+  U_mig <- df$C-df$Rm+df$Mm
+  N_spawn <- sweep(N_unobs, 2, U_spawn, "+")
+  N_run <- pmax(N_spawn/s_draws, matrix(U_mig, nrow=nrow(s_draws), ncol=ncol(s_draws), byrow=TRUE))
+  data.frame(
+    year=df$BY,
+    observed_min=U_spawn,
+    N_median=apply(N_spawn, 2, median) |> round(),
+    N_low95=apply(N_spawn, 2, quantile, 0.025) |> round(),
+    N_high95=apply(N_spawn, 2, quantile, 0.975) |> round(),
+    s_median=apply(s_draws, 2, median) |> round(3),
+    s_low95=apply(s_draws, 2, quantile, 0.025) |> round(3),
+    s_high95=apply(s_draws, 2, quantile, 0.975) |> round(3),
+    Nrun_median=apply(N_run, 2, median) |> round(),
+    Nrun_low95=apply(N_run, 2, quantile, 0.025) |> round(),
+    Nrun_high95=apply(N_run, 2, quantile, 0.975) |> round())}
+
+(summary_dropout <- summarize_dropout_fit(fit_dropout, cm))
+
+(summary_dropout_re <- summarize_dropout_fit(fit_dropout_re, cm))
+
+(summary_dropout_spline <- summarize_dropout_fit(fit_dropout_spline, cm))
+
+# compute LOO-CV for each model
+fit_dropout <- add_criterion(fit_dropout, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+  
+fit_dropout_re <- add_criterion(fit_dropout_re, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+
+fit_dropout_spline <- add_criterion(fit_dropout_spline, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
+
+# compare predictive accuracy
+loo_compare(fit_dropout, fit_dropout_re, fit_dropout_spline, criterion="loo")
+
+loo_compare(fit_dropout, fit_dropout_re, fit_dropout_spline, criterion="waic")
 ```
+
