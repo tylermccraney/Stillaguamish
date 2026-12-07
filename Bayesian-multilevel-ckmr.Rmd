@@ -24,16 +24,16 @@ dat <- mutate(dat, Year=BY-2015, Time=BY-2007)
 dat
 
 # Define smooth Hypergeometric family (mu = UNOBSERVED individuals > 0)
-lp_hyper_smooth <- custom_family(
-  name="lp_hyper_smooth",
+lp_hyp <- custom_family(
+  name="lp_hyp",
   dpars="mu",
   links="log",
   type="int",
   vars=c("vint1[n]", "vint2[n]")
 )
 
-stan_hyper_smooth <- "
-  real lp_hyper_smooth_lpmf(int R, real mu, int C, int M) {
+stan_hyp <- "
+  real lp_hyp_lpmf(int R, real mu, int C, int M) {
     // Total population N = observed unique individuals + unobserved (mu)
     real U = C - R + M;
     real N = U + mu;
@@ -43,18 +43,18 @@ stan_hyper_smooth <- "
     return log_choose_M_R + log_choose_NM_CR - log_choose_N_C;
   }
 "
-stanvars <- stanvar(scode=stan_hyper_smooth, block="functions")
+stanvars <- stanvar(scode=stan_hyp, block="functions")
 
 
 # fit intercept-only model
 fit <- brm(
   formula=R|vint(C, M) ~ 1,
   data=dat,
-  family=lp_hyper_smooth,
+  family=lp_hyp,
   stanvars=stanvars,
   iter=4000,
   warmup=2000, 
-  init=0,
+  # init=0,
   save_pars=save_pars(all=TRUE),
   control=list(adapt_delta=0.99))
 
@@ -66,7 +66,7 @@ plot(fit)
 fit_re <- brm(
   formula=R|vint(C, M) ~ 1 + (1|BY),
   data=dat,
-  family=lp_hyper_smooth,
+  family=lp_hyp,
   stanvars=stanvars,
   prior=c(prior(exponential(3), class="sd")),
   save_pars=save_pars(all=TRUE),
@@ -80,7 +80,7 @@ plot(fit_re)
 fit_spline <- brm(
   formula=R|vint(C, M) ~ 1 + s(Year, k=4) + (1|BY),
   data=dat,
-  family=lp_hyper_smooth,
+  family=lp_hyp,
   stanvars=stanvars,
   prior=c(
     prior(exponential(3), class="sd"),
@@ -135,19 +135,29 @@ N_total_draws_spline <- sweep(N_unobs_draws_spline, 2, U_vec, "+")
     N_high95=apply(N_total_draws_spline, 2, quantile, 0.975) |> round())
 )
 
-
-# Pointwise log-likelihood function required by brms::loo()
-log_lik_lp_hyper_smooth <- function(i, prep) {
+posterior_predict_lp_hyp <- function(i, prep, ...){
   mu <- brms::get_dpar(prep, "mu", i=i)
   R <- prep$data$Y[i]
   C <- prep$data$vint1[i]
   M <- prep$data$vint2[i]
-  U <- C - R + M
-  N <- U + mu
+  N <- round(C-R+M+mu)
+  rhyper(nn=length(mu), m=C, n=N-C, k=M)}
+
+posterior_epred_lp_hyp <- function(prep){
+  brms::get_dpar(prep, "mu")}
+
+# Pointwise log-likelihood function required by brms::loo()
+log_lik_lp_hyp <- function(i, prep) {
+  mu <- brms::get_dpar(prep, "mu", i=i)
+  R <- prep$data$Y[i]
+  C <- prep$data$vint1[i]
+  M <- prep$data$vint2[i]
+  U <- C-R+M
+  N <- U+mu
   log_choose_M_R <- lchoose(M, R)
-  log_choose_NM_CR <- lgamma(N - M + 1) - lgamma(C - R + 1) - lgamma(N - M - C + R + 1)
-  log_choose_N_C <- lgamma(N + 1) - lgamma(C + 1) - lgamma(N - C + 1)
-  return(log_choose_M_R + log_choose_NM_CR - log_choose_N_C)}
+  log_choose_NM_CR <- lgamma(N-M+1)-lgamma(C-R+1)-lgamma(N-M-C+R+1)
+  log_choose_N_C <- lgamma(N+1)-lgamma(C+1)-lgamma(N-C+1)
+  return(log_choose_M_R+log_choose_NM_CR-log_choose_N_C)}
 
 # compute LOO-CV for each model
 fit <- add_criterion(fit, criterion=c("loo", "waic"), moment_match=TRUE, reloo=TRUE, overwrite=TRUE)
@@ -166,7 +176,7 @@ plot_df_re <-
   mutate(
     dat,
     observed_min=U_vec,
-    chapman_est=((M + 1) * (C + 1) / (R + 1)) - 1,
+    chapman_est=((M+1)*(C+1)/(R+1))-1,
     N_mean=apply(N_total_draws_re, 2, mean),
     N_low50=apply(N_total_draws_re, 2, quantile, 0.25),
     N_high50=apply(N_total_draws_re, 2, quantile, 0.75),
