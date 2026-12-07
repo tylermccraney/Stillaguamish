@@ -178,17 +178,14 @@ plot_df_re <-
     observed_min=U_vec,
     chapman_est=((M+1)*(C+1)/(R+1))-1,
     N_mean=apply(N_total_draws_re, 2, mean),
-    N_low50=apply(N_total_draws_re, 2, quantile, 0.25),
-    N_high50=apply(N_total_draws_re, 2, quantile, 0.75),
     N_low95=apply(N_total_draws_re, 2, quantile, 0.025),
     N_high95=apply(N_total_draws_re, 2, quantile, 0.975))
 
 ggplot(plot_df_re, aes(x=BY)) +
   geom_col(aes(y=N_redd, color="Redd-Based Estimate"), fill="grey85", width=0.5) +
-  geom_pointrange(aes(y=N_mean, ymin=N_low95, ymax=N_high95, color="Posterior mean w/ 95% CI"), shape=21, fill="white") +
+  geom_pointrange(aes(y=N_mean, ymin=N_low95, ymax=N_high95, color="Posterior Mean w/ 95% CI"), shape=21, fill="white") +
   geom_point(aes(y=chapman_est, shape="Chapman Point Estimate"), color="black", size=2.5, stroke=1) +
-  scale_x_continuous(breaks=seq(2008, 2022, by=2)) +
-  scale_fill_manual(name=NULL, values=c("Posterior mean w/ 95% CI"="#2b8cbe", "Redd-Based Estimate"="grey85"), aesthetics=c("colour", "fill")) +
+  scale_fill_manual(name=NULL, values=c("Posterior Mean w/ 95% CI"="#2b8cbe", "Redd-Based Estimate"="grey85"), aesthetics=c("colour", "fill")) +
   scale_shape_manual(name=NULL, values=c("Chapman Point Estimate"=4)) +
   labs(
     title="Hypergeometric Lincoln-Petersen with Partial Pooling of Variance",
@@ -199,5 +196,144 @@ ggplot(plot_df_re, aes(x=BY)) +
     legend.position="bottom",
     panel.grid.major.x=element_blank(), 
     panel.grid.minor.x=element_blank())
+
+plot_df_cand <- 
+  left_join(x=select(plot_df_re, BY, M, C, R, N_redd, chapman_est), y=rename(summary_re, BY=year), by=join_by(BY)) |>
+  left_join(y=rename(summary_spline, BY=year) |> select(-observed_min), by=join_by(BY), suffix=c("_re", "_spline")) |>
+  left_join(y=rename(summary_null, BY=year, N_median_null=N_median, N_low95_null=N_low95, N_high95_null=N_high95) |> select(-observed_min), by=join_by(BY))
+
+ggplot(plot_df_cand) +
+  geom_col(aes(x=BY, y=N_redd, color="Redd-Based", fill="Redd-Based"), width=0.5) +
+  geom_pointrange(aes(x=BY+0.125, y=N_median_re, ymin=N_low95_re, ymax=N_high95_re, color="Partial Pooling"), shape=21, fill="white") +
+  geom_pointrange(aes(x=BY-0.125, y=N_median_null, ymin=N_low95_null, ymax=N_high95_null, color="No Pooling"), shape=22, fill="white") +
+  geom_point(aes(x=BY, y=chapman_est, shape="Chapman MLE"), color="black", size=2.5, stroke=1) +
+  scale_colour_manual(name=NULL, values=c("Partial Pooling"="#2b8cbe", "No Pooling"="#9b8cbe", "Redd-Based"="grey85"), aesthetics=c("colour", "fill")) +
+  scale_shape_manual(name=NULL, values=c("Chapman MLE"=4)) +
+  labs(
+    title="Hypergeometric Lincoln-Petersen CKMR",
+    subtitle=expression("Posterior Median " %+-% "95% Credible Interval"),
+    x=NULL,
+    y="Escapement (N)") +
+  theme_minimal(base_size=13) +
+  theme(
+    legend.position="bottom",
+    panel.grid.major.x=element_blank(), 
+    panel.grid.minor.x=element_blank())
+
+
+
+
+
 ```
 
+Let _N_ be the total spawning population (adults that survived to the spawning grounds, which is what _C_ and carcasses directly sample), and let _s_ ∈ (0, 1) be the pre-spawn survival probability of migrating adults:
+ - $M_{c}$: Number of genotyped carcasses (100% survived to spawn).
+ - $R_{c}$: Unique parent assignments matched to genotyped carcasses.
+ - $M_{m}$: Number of genotyped migrating adults sampled en route.
+ - $R_{m}$: Unique parent assignments matched to migrating adults.
+ - $C$: Total unique parents inferred from the offspring sample.
+
+```{r}
+cm <- 
+  mutate(dat, Mc=M, Mm=abs(M+round(rnorm(1, sd=20))), Rc=R, Rm=abs(R+round(rnorm(1, sd=5)))) |> 
+  select(-M, -G, -R, -N_hyp, -N_hyp_CV, -N_redd)
+
+cm
+
+lp_hyp_dropout <- custom_family(
+  name="lp_hyp_dropout",
+  dpars=c("mu", "s"),
+  links=c("log", "logit"),
+  type="int",
+  vars=c("vint1[n]", "vint2[n]", "vint3[n]", "vint4[n]"))
+
+stan_hyp_dropout <- "
+  // continuous hypergeometric log-PMF
+  real hyper_cont_lpmf(int R, real N_tot, int C_mark, int M_draw) {
+    real log_choose_M_R = lchoose(M_draw, R);
+    real log_choose_NM_CR = lgamma(N_tot - M_draw + 1) - lgamma(C_mark - R + 1) - lgamma(N_tot - M_draw - C_mark + R + 1);
+    real log_choose_N_C = lgamma(N_tot + 1) - lgamma(C_mark + 1) - lgamma(N_tot - C_mark + 1);
+    return log_choose_M_R + log_choose_NM_CR - log_choose_N_C;
+  }
+  real lp_hyp_dropout_lpmf(int Rc, real mu, real s, int C, int Mc, int Rm, int Mm) {
+    // minimum known unique spawners (from carcasses + all unique parents)
+    real U_spawn = C - Rc + Mc;
+    // total spawner abundance N
+    real N = U_spawn + mu;
+    // likelihood for carcasses (all reached spawning grounds)
+    real lp_carcass = hyper_cont_lpmf(Rc | N, C, Mc);
+    // likelihood for migrating adults (dropout survival, s)
+    // N spawners: N_run = N / s, N_run >= C - Rm + Mm
+    real N_run = fmax(N / s, (C - Rm + Mm) + 1e-6);
+    real lp_mig = hyper_cont_lpmf(Rm | N_run, C, Mm);
+    return lp_carcass + lp_mig;
+  }
+"
+
+stanvars_dropout <- stanvar(scode=stan_hyp_dropout, block="functions")
+
+fit_dropout <- brm(
+  formula=bf(
+    Rc|vint(C, Mc, Rm, Mm) ~ 1,
+    s ~ 1),
+  data=cm,
+  family=lp_hyp_dropout,
+  stanvars=stanvars_dropout,
+  prior=c(prior(normal(0, 1.5), class="Intercept", dpar="s")), # weakly inform. prior on survival
+  iter=4000,
+  warmup=2000,
+  init=0,
+  save_pars=save_pars(all=TRUE),
+  control=list(adapt_delta=0.99))
+
+fit_dropout
+
+plot(fit_dropout)
+
+log_lik_lp_hyp_dropout <- function(i, prep){
+  mu <- brms::get_dpar(prep, "mu", i=i)
+  s <- brms::get_dpar(prep, "s",  i=i)
+  Rc <- prep$data$Y[i]
+  C <- prep$data$vint1[i]
+  Mc <- prep$data$vint2[i]
+  Rm <- prep$data$vint3[i]
+  Mm <- prep$data$vint4[i]
+  hyper_cont_lpmf <- function(R, N_tot, C_mark, M_draw) {
+    log_choose_M_R <- lchoose(M_draw, R)
+    log_choose_NM_CR <- lgamma(N_tot-M_draw+1)-lgamma(C_mark-R+1)-lgamma(N_tot-M_draw-C_mark+R+1)
+    log_choose_N_C <- lgamma(N_tot+1)-lgamma(C_mark+1)-lgamma(N_tot-C_mark+1)
+    log_choose_M_R+log_choose_NM_CR-log_choose_N_C}
+  U_spawn <- C-Rc+Mc
+  N <- U_spawn+mu
+  N_run <- pmax(N/s, (C-Rm+Mm)+1e-6)
+  lp_carcass <- hyper_cont_lpmf(Rc, N, C, Mc)
+  lp_mig <- hyper_cont_lpmf(Rm, N_run, C, Mm)
+  return(lp_carcass+lp_mig)}
+
+
+posterior_epred_lp_hyp_dropout <- function(prep){
+  # If user requests a specific dpar (e.g., dpar="s" or dpar="mu"), return it directly
+  dpar <- prep$dpar
+  if (!is.null(dpar)){return(brms::get_dpar(prep, dpar))}
+  # Otherwise, return expected value of the response E[Rc]=Mc * (C / N)
+  mu <- brms::get_dpar(prep, "mu") # matrix: draws x observations
+  Rc <- prep$data$Y
+  C <- prep$data$vint1
+  Mc <- prep$data$vint2
+  U_spawn <- C-Rc+Mc
+  N <- sweep(mu, 2, U_spawn, "+")
+  # Expected carcass matches across draws and observations
+  E_Rc <- sweep(1/N, 2, Mc*C, "*")
+  return(E_Rc)}
+
+
+posterior_predict_lp_hyp_dropout <- function(i, prep, ...){
+  mu <- brms::get_dpar(prep, "mu", i=i)
+  Rc <- prep$data$Y[i]
+  C <- prep$data$vint1[i]
+  Mc <- prep$data$vint2[i]
+  U_spawn <- C-Rc+Mc
+  N <- round(U_spawn+mu)
+  rhyper(nn=length(mu), m=C, n=N-C, k=Mc)}
+
+```
