@@ -28,7 +28,7 @@ This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for
 
 #### 2. Latent Population & Ricker Dynamics (`parameters` & `transformed parameters`)
 
-* **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan. The model estimates the unobserved fraction $\mu_t = \exp(\text{log\_mu}_t)$ so that:
+* **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan. The model estimates the unobserved fraction $\mu_t = \exp(\text {log\_mu}_t)$ so that:
 
   $N_t = U_t + \mu_t$
   
