@@ -1,10 +1,7 @@
 ---
 title: "Close-Kin Mark-Recapture State-Space Model"
 author: "Tyler McCraney, Northwest Indian Fisheries Commission"
-output:
-  md_document:
-    variant: gfm
-    pandoc_args: ["--wrap=none"]
+output: github_document
 ---
 
 ```{r setup, include=FALSE}
