@@ -211,14 +211,14 @@ gu <-
     recoding="ATGCto012")
 
 # 
-par1 <- 
-  sequoia(
-    GenoM=gu$Mrecode, 
-    LifeHistData=mutate(as.data.frame(lhu[2:6]), ID=factor(ID), BirthYear=as.integer(BirthYear), BY.min=as.integer(BY.min), BY.max=as.integer(BY.max)), 
-    Module="par",
-    quiet="verbose", 
-    args.AP=list(MinAgeParent=2, MaxAgeParent=6),
-    Plot=FALSE)
+# par1 <- 
+#   sequoia(
+#     GenoM=gu$Mrecode, 
+#     LifeHistData=mutate(as.data.frame(lhu[2:6]), ID=factor(ID), BirthYear=as.integer(BirthYear), BY.min=as.integer(BY.min), BY.max=as.integer(BY.max)), 
+#     Module="par",
+#     quiet="verbose", 
+#     args.AP=list(MinAgeParent=2, MaxAgeParent=6),
+#     Plot=FALSE)
 
 # 
 lhu <- left_join(x=lhu, y=select(bio, ID=id, code))
@@ -286,15 +286,6 @@ ped23 <- readRDS("../data/ped23.rds")
 ped24 <- readRDS("../data/ped24.rds")
 ped25 <- readRDS("../data/ped25.rds")
 
-as_tibble(ped17$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped19$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped20$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped21$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped22$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped23$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped24$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-as_tibble(ped25$PedigreePar) %>% filter(!if_all(2:9, is.na)) %>% print(n=nrow(.))
-
 SS <- 
   bind_rows(
     `2017`=table(as_tibble(ped17$PedigreePar)$dam) |> enframe() |> mutate(value=as.integer(value), sex="F"),
@@ -342,3 +333,9 @@ filter(SS, !is.na(section)) |>
   scale_fill_discrete(name="Successful\nSpawners") +
   facet_wrap(vars(section), ncol=1, scales="free_y") +
   labs(x="reach", y="number of offspring (free scale)")
+
+
+by17_by25 <- 
+  list(`2017`=by17, `2019`=by19, `2020`=by20, `2021`=by21, `2022`=by22, `2023`=by23, `2024`=by24, `2025`=by25)
+
+saveRDS(by17_by25, "../data/by17_by25.rds")
