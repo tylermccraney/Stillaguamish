@@ -18,45 +18,45 @@ This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon 
 
 - **Known Minimum Spawners (`U`):** $C_{t}$ and $M_{t}$ are sets of unique spawners with overlap $R_{t}$. Their union is the *minimum* number of unique spawners known to exist in year $t$:
 
-  $`U_t = C_t + M_t - R_t`$
+        $`U_t = C_t + M_t - R_t`$
 
 #### 2. Latent Population & Ricker Dynamics (`parameters` & `transformed parameters`)
 
 - **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan so the model estimates the unobserved fraction $`\mu_t = \exp~\text {log\_mu}_t`$ therefore:
 
-  $`N_t = U_t + \mu_t`$
+        $`N_t = U_t + \mu_t`$
 
   This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sampled parameter space unconstrained.
 
 - **Ricker Stock-Recruitment:** Expected recruits $`\hat{R}_t`$ produced by spawners in brood year $t$ follow a Ricker stock-recruitment relationship:
 
-  $`\log~\hat{R}_{t} = \log~N_{t} + \log~\alpha - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)`$
+        $`\log~\hat{R}_{t} = \log~N_{t} + \log~\alpha - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)`$
 
 - **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $`\hat{N}_t`$ are obtained by summing expected recruits from past brood years ($`t - \text{age}_a`$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
 
-  $`\log~\hat{N}_t = \log~\sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a`$
+        $`\log~\hat{N}_t = \log~\sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a`$
 
 #### 3. Process & Observation Likelihoods (`model`)
 
 - **Process Error:** Log total spawners $`\log~N_t`$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $`\sigma_{\text{proc}}`$ thereafter:
 
-  $`\log~N_t \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log~\hat{N}_t, \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}`$
+        $`\log~N_t \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log~\hat{N}_t, \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}`$
 
 - **Jacobian Adjustment:** Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
 
-  $`\log~\left| \frac{d\log~N_{t}}{d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log(N_{t})`$
+        $`\log~\left| \frac{d\log~N_{t}}{d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log(N_{t})`$
 
 - **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $`\log~\Gamma(\cdot)`$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:
 
-  $`\log~\mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) = \log~\binom{M_t}{R_t} + \log~\Gamma(N_t - M_t + 1) - \log~\Gamma(C_t - R_t + 1) - \log~\Gamma(N_t - M_t - C_t + R_t + 1) - \log~\Gamma(N_t + 1) - \log~\Gamma(C_t + 1) - \log~\Gamma(N_t - C_t + 1)`$
+        $`\log~\mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) = \log~\binom{M_t}{R_t} + \log~\Gamma(N_t - M_t + 1) - \log~\Gamma(C_t - R_t + 1) - \log~\Gamma(N_t - M_t - C_t + R_t + 1) - \log~\Gamma(N_t + 1) - \log~\Gamma(C_t + 1) - \log~\Gamma(N_t - C_t + 1)`$
 
 - **Age Composition Likelihood:** For years $`t > \text{max\_age}`$ with sampled carcasses ($`n_t = \sum_{a=1}^{A} y_{t,a} > 0`$), the observed carcass age counts $`\mathbf{y}_t = (y_{t,1}, \dots, y_{t,A})`$ (`age_obs[t]`) follow a multinomial distribution:
 
-  $`\mathbf{y}_t \sim \text{Multinomial}\!\left(n_t, \mathbf{q}_t\right)`$
+        $`\mathbf{y}_t \sim \text{Multinomial}\!\left(n_t, \mathbf{q}_t\right)`$
 
   where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
 
-  $`q_{t,a} = \frac{\hat{R}_{t - \text{age}_a} \, p_a}{\sum_{k=1}^{A} \hat{R}_{t - \text{age}_k} \, p_k}`$
+        $`q_{t,a} = \frac{\hat{R}_{t - \text{age}_a} \, p_a}{\sum_{k=1}^{A} \hat{R}_{t - \text{age}_k} \, p_k}`$
 
 Stan model:
 
@@ -387,12 +387,13 @@ fit_ssm <- mod$sample(
     ## Running MCMC with 4 parallel chains...
     ## 
     ## Chain 1 Iteration:    1 / 2000 [  0%]  (Warmup) 
-    ## Chain 1 Iteration:  100 / 2000 [  5%]  (Warmup) 
+    ## Chain 1 Iteration:  100 / 2000 [  5%]  (Warmup)
+
     ## Chain 2 Iteration:    1 / 2000 [  0%]  (Warmup) 
     ## Chain 2 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 3 Iteration:    1 / 2000 [  0%]  (Warmup) 
-    ## Chain 3 Iteration:  100 / 2000 [  5%]  (Warmup)
+    ## Chain 3 Iteration:  100 / 2000 [  5%]  (Warmup) 
+    ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup)
 
     ## Chain 4 Iteration:    1 / 2000 [  0%]  (Warmup) 
     ## Chain 4 Iteration:  100 / 2000 [  5%]  (Warmup) 
@@ -400,90 +401,90 @@ fit_ssm <- mod$sample(
 
     ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 1 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
+    ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 3 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 4 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 4 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 4 Iteration:  500 / 2000 [ 25%]  (Warmup) 
     ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 2 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 2 Iteration:  400 / 2000 [ 20%]  (Warmup) 
     ## Chain 2 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 3 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 4 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 4 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 2 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 4 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 4 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 1 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 2 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 3 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 3 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 4 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 4 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 4 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 2 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 2 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 3 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 1 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 2 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 3 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 4 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 4 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 4 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 2 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 2 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 2 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 2 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 2 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 3 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
     ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
     ## Chain 4 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 1 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 2 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
+    ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 2 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
     ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
     ## Chain 4 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 4 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 4 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 1 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 2 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 2 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 4 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 1 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
     ## Chain 1 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 2 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
-    ## Chain 2 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 2 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
     ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 4 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 2 finished in 1.0 seconds.
+    ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 4 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 4 finished in 0.8 seconds.
     ## Chain 1 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 1 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 2 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 2 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 3 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 4 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 4 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 1 finished in 1.1 seconds.
     ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 1 finished in 0.9 seconds.
+    ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 2 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 3 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
+    ## Chain 2 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 3 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 2 Iteration: 2000 / 2000 [100%]  (Sampling) 
     ## Chain 3 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 3 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 4 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 3 finished in 1.4 seconds.
-    ## Chain 4 finished in 1.3 seconds.
+    ## Chain 2 finished in 1.2 seconds.
+    ## Chain 3 finished in 1.3 seconds.
     ## 
     ## All 4 chains finished successfully.
-    ## Mean chain execution time: 1.2 seconds.
-    ## Total execution time: 1.4 seconds.
+    ## Mean chain execution time: 1.1 seconds.
+    ## Total execution time: 1.3 seconds.
 
 ``` r
 # check HMC diagnostics (should show 0 divergences)
@@ -497,7 +498,7 @@ fit_ssm$diagnostic_summary()
     ## [1] 0 0 0 0
     ## 
     ## $ebfmi
-    ## [1] 0.8822251 0.9659554 0.9644644 0.9664449
+    ## [1] 0.8477865 0.8850532 0.8245651 0.8349002
 
 ``` r
 # extract and summarize draws in exact format
@@ -518,21 +519,21 @@ fit_summary <-
 ```
 
     ##       year number_observed    N N_L95 N_U95 N_Chapman N_redd
-    ## N[1]  2008             521 1670  1266  2381      1711   1671
-    ## N[2]  2009             767 1274  1120  1485      1239   1001
-    ## N[3]  2010             367 1088   733  1602       837    783
-    ## N[4]  2011             908 1675  1441  2030      1637   1017
-    ## N[5]  2012             941 1740  1527  2039      1787   1534
-    ## N[6]  2013             530 1021   886  1198       997    854
-    ## N[7]  2014             165  562   374   910       419    432
-    ## N[8]  2015             115  567   329  1110       379    459
-    ## N[9]  2016             388  983   778  1351      1053    861
-    ## N[10] 2017             441 1131   931  1399      1070   1075
-    ## N[11] 2018             379 1022   820  1380       966    665
-    ## N[12] 2019             416  995   796  1257       944    503
-    ## N[13] 2020             645 1683  1225  2407      1443    702
-    ## N[14] 2021             629 1540  1247  1997      1579    555
-    ## N[15] 2022             692 1537  1335  1812      1530   1407
+    ## N[1]  2008             521 1676  1274  2361      1711   1671
+    ## N[2]  2009             767 1278  1124  1486      1239   1001
+    ## N[3]  2010             367 1084   737  1618       837    783
+    ## N[4]  2011             908 1677  1423  2038      1637   1017
+    ## N[5]  2012             941 1738  1530  2019      1787   1534
+    ## N[6]  2013             530 1018   889  1201       997    854
+    ## N[7]  2014             165  557   378   917       419    432
+    ## N[8]  2015             115  553   318  1101       379    459
+    ## N[9]  2016             388  983   766  1366      1053    861
+    ## N[10] 2017             441 1132   933  1399      1070   1075
+    ## N[11] 2018             379 1025   816  1406       966    665
+    ## N[12] 2019             416  996   795  1260       944    503
+    ## N[13] 2020             645 1691  1208  2432      1443    702
+    ## N[14] 2021             629 1540  1250  1981      1579    555
+    ## N[15] 2022             692 1540  1345  1796      1530   1407
 
 ``` r
 ggplot(fit_summary, aes(x = year)) +
