@@ -320,7 +320,7 @@ ggplot(fit_summary, aes(x = year)) +
   geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1, colour = "darkblue") +
   scale_shape_manual(values = c(N = 21, N_Chapman = 4), name = NULL) +
   scale_fill_manual(values = c(N_redd = "gray"), name = NULL) +
-  labs(y = "Escapement (N)", x = NULL) +
+  labs(y = "Escapement (N)", x = NULL, title = "Hypergeometric Lincoln-Petersen State-Space CKMR Model") +
   theme(panel.grid.major.x = element_blank(), panel.grid.minor.x = element_blank(), legend.position = "bottom")
 
 ```
