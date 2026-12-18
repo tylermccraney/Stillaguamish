@@ -241,7 +241,9 @@ generated quantities {
 }
 ```
 
-R code to prepare input data and run Stan model:  
+#### Running the Model  
+
+The data comes from Smith et al. (2024) and consists of CKMR counts and estimates based on the Chapman estimator and redd expansion for 2008-2022. The age data comes from Stillaguamish Tribe Natural Resources. I have only extracted observations from recent years (2017-2025) but that is okay since the model collapses it into a simplex anyway.    
 
 ```{r, fig.width=9}
 library(cmdstanr)
@@ -344,3 +346,7 @@ ggplot(fit_summary, aes(x = year)) +
   theme(panel.grid.major.x = element_blank(), panel.grid.minor.x = element_blank(), legend.position = "bottom")
 
 ```
+
+#### References
+
+Smith, Seth R., Garrett J. McKinney, Maureen P. Small, et al. 2024. _2022 Brood Year Report: Abundance Estimates for Stillaguamish River Chinook Salmon Using Trans-Generational Genetic Mark Recapture_. Washington Department of Fish and Wildlife.
