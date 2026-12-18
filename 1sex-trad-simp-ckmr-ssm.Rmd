@@ -55,13 +55,13 @@ N_t = U_t + \mu_t
 
 #### 3. Process & Observation Likelihoods (`model`)
 
-* **Process Error & Jacobian Adjustment:** Log total spawners $`\log~N_t`$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $`\sigma_{\text{proc}}`$ thereafter:
+* **Process Error:** Log total spawners $`\log~N_t`$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $`\sigma_{\text{proc}}`$ thereafter:
 
 ```math
 \log(N_t) \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
 ```
 
-  Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
+* **Jacobian Adjustment:** Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
   
 ```math
 \log~\left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log~\left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})
@@ -79,7 +79,7 @@ N_t = U_t + \mu_t
 \mathbf{y}_t \sim \text{Multinomial}\!\left(n_t, \mathbf{q}_t\right)
 ```
 
-  where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
+where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
   
 ```math
 q_{t,a} = \frac{\hat{R}_{t - \text{age}_a} \, p_a}{\sum_{k=1}^{A} \hat{R}_{t - \text{age}_k} \, p_k}
@@ -338,7 +338,7 @@ ggplot(fit_summary, aes(x = year)) +
   geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1, colour = "darkblue") +
   scale_shape_manual(values = c(N = 21, N_Chapman = 4), name = NULL) +
   scale_fill_manual(values = c(N_redd = "gray"), name = NULL) +
-  labs(y = "Escapement (N)", x = NULL, title = "Hypergeometric Lincoln-Petersen State-Space CKMR Model") +
+  labs(y = "Escapement (N)", x = NULL, title = "Hypergeometric Lincoln-Petersen CKMR State Space Model") +
   theme(panel.grid.major.x = element_blank(), panel.grid.minor.x = element_blank(), legend.position = "bottom")
 
 ```
