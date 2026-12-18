@@ -38,9 +38,7 @@ This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon 
     `N_t = U_t + \mu_t`
     $$
 
-<dl><dd>
-This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sampled parameter space unconstrained.
-</dd></dl>
+    This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sampled parameter space unconstrained.
 
 * **Ricker Stock-Recruitment:** Expected recruits $`\hat{R}_t`$ produced by spawners in brood year $t$ follow a Ricker stock-recruitment relationship:
 
@@ -80,10 +78,8 @@ This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sa
     `\mathbf{y}_t \sim \text{Multinomial}\!\left(n_t, \mathbf{q}_t\right)`
     $$
 
-<dl><dd>
-where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
-</dd></dl>
-
+    where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
+    
     $$
     `q_{t,a} = \frac{\hat{R}_{t - \text{age}_a} \, p_a}{\sum_{k=1}^{A} \hat{R}_{t - \text{age}_k} \, p_k}`
     $$
