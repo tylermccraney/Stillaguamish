@@ -30,7 +30,7 @@ This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for
 
 * **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan. The model estimates the unobserved fraction $\mu_t = \exp(\text {log\_mu}_t)$ so that:
 
-  $N_t = U_t + \mu_t$
+  $$N_t = U_t + \mu_t$$  
   
   This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sampled parameter space unconstrained.
 
@@ -177,7 +177,7 @@ model {
   // 4-class Chinook age prior matching empirical proportions (~9%, 42%, 45%, 3%)
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 
-  // --- Process Model & Jacobian ---
+  // --- Process Model & Jacobian adjustment ---
   for (t in 1:T) {
     if (t <= max_age) {
       log(N[t]) ~ normal(mu_log_init, sigma_log_init);
@@ -263,9 +263,11 @@ age_mat <-
 )
 
 # import Data (2008-2022)
+(
 dat <- 
-  read_tsv("~/Google Drive/My Drive/Stillaguamish/BayesianCKMR/Smith_et_al_2024_tab3.txt")
-
+  read_tsv("~/Google Drive/My Drive/Stillaguamish/BayesianCKMR/Smith_et_al_2024_tab3.txt") |>
+  select(-G, -N_hyp_CV)
+)
 
 # compile Stan model
 mod <- cmdstan_model("../Stillaguamish/1sex-trad-simp-ckmr-ssm.stan")
