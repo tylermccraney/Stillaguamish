@@ -35,17 +35,13 @@ This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for
 
 * **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan. The model estimates the unobserved fraction $`\mu_t = \exp(\text {log\_mu}_t)`$ so that:
 
-  $$
-  N_t = U_t + \mu_t
-  $$  
+  $$N_t = U_t + \mu_t$$  
   
   This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sampled parameter space unconstrained.
 
 * **Ricker Stock-Recruitment:** Expected recruits $\hat{R}_t$ produced by spawners in brood year $t$ follow a Ricker stock-recruitment relationship:
   
-  $$
-  \log(\hat{R}_{t}) = \log(N_{t}) + \log(\alpha) - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)
-  $$
+  $$\log(\hat{R}_{t}) = \log(N_{t}) + \log(\alpha) - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)$$
 
 * **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($t - \text{age}_a$) weighted by the shared age-at-return proportions $\mathbf{p} = (p_1, \dots, p_A)$ (`p_age`), computed on the log scale via `log_sum_exp`:
   
@@ -55,24 +51,16 @@ This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for
 
 * **Process Error & Jacobian Adjustment:** Log total spawners $\log(N_t)$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $\sigma_{\text{proc}}$ thereafter:
 
-  $$
-  \log(N_t) \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
-  $$
+  $$\log(N_t) \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}$$
   
   Because the distributional statement is placed on $\log(N_t)$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
   
-  $$
-  \log \left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log \left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})
-  $$
+  $$\log \left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log \left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})$$
 
 * **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $\log \Gamma(\cdot)$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
 
-  $$
-  \begin{aligned}
-  \log \mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) &= \log \binom{M_t}{R_t} + \log \Gamma(N_t - M_t + 1) - \log \Gamma(C_t - R_t + 1) - \log \Gamma(N_t - M_t - C_t + R_t + 1) \\
-  &\quad - \log \Gamma(N_t + 1) - \log \Gamma(C_t + 1) - \log \Gamma(N_t - C_t + 1)
-  \end{aligned}
-  $$
+  $$\begin{aligned}\log \mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) &= \log \binom{M_t}{R_t} + \log \Gamma(N_t - M_t + 1) - \log \Gamma(C_t - R_t + 1) - \log \Gamma(N_t - M_t - C_t + R_t + 1) \\
+  &\quad - \log \Gamma(N_t + 1) - \log \Gamma(C_t + 1) - \log \Gamma(N_t - C_t + 1)\end{aligned}$$
   
 * **Age Composition Likelihood:** For years $`t > \text{max\_age}`$ with sampled carcasses ($n_t = \sum_{a=1}^{A} y_{t,a} > 0$), the observed carcass age counts $\mathbf{y}_t = (y_{t,1}, \dots, y_{t,A})$ (`age_obs[t]`) follow a multinomial distribution:
 
