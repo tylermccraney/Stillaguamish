@@ -53,7 +53,7 @@ This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon 
     
 * **Jacobian Adjustment:** Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
 
-    $`\log~\left| \frac{d\log~N_{t}}{d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log(N_{t})`$
+    $`\log~\left| \frac{d\log~N_{t}}{d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log~N_{t}`$
     
 * **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $`\log~\Gamma(\cdot)`$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:
 
