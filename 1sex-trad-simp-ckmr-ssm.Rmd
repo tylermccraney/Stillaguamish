@@ -315,7 +315,7 @@ fit_summary <-
 )
 
 ggplot(fit_summary, aes(x = year)) +
-  geom_col(aes(y = N_redd, fill = "N_redd")) +
+  geom_col(aes(y = N_redd, fill = "N_redd"), width = 0.5) +
   geom_pointrange(aes(y = N, ymin = N_L95, ymax = N_U95, shape = "N"), fill = "white") +
   geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1, colour = "darkblue") +
   scale_shape_manual(values = c(N = 21, N_Chapman = 4), name = NULL) +
