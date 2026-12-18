@@ -1,5 +1,5 @@
 ---
-title: "Close-Kin Mark-Recapture State-Space Model"
+title: "Close-Kin Mark-Recapture State Space Model"
 author: "Tyler McCraney, Northwest Indian Fisheries Commission"
 output: 
   github_document:
@@ -33,7 +33,7 @@ U_t = C_t + M_t - R_t
 
 #### 2. Latent Population & Ricker Dynamics (`parameters` & `transformed parameters`)
 
-* **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan. The model estimates the unobserved fraction $`\mu_t = \exp(\text {log\_mu}_t)`$ so that:
+* **Unobserved Spawners (`log_mu`):** Placing a prior directly on total spawners $N_{t}$ is problematic for Stan. The model estimates the unobserved fraction $`\mu_t = \exp~\text {log\_mu}_t`$ so that:
 
 ```math
 N_t = U_t + \mu_t
@@ -44,13 +44,13 @@ N_t = U_t + \mu_t
 * **Ricker Stock-Recruitment:** Expected recruits $\hat{R}_t$ produced by spawners in brood year $t$ follow a Ricker stock-recruitment relationship:
   
 ```math
-\log(\hat{R}_{t}) = \log(N_{t}) + \log(\alpha) - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)
+\log~\hat{R}_{t} = \log~N_{t} + \log~\alpha - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)
 ```
 
 * **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($`t - \text{age}_a`$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
   
 ```math
-\log(\hat{N}_t) = \log~\left( \sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a \right)
+\log~\hat{N}_t = \log~\left( \sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a \right)
 ```
 
 #### 3. Process & Observation Likelihoods (`model`)
@@ -58,13 +58,13 @@ N_t = U_t + \mu_t
 * **Process Error:** Log total spawners $`\log~N_t`$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $`\sigma_{\text{proc}}`$ thereafter:
 
 ```math
-\log(N_t) \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
+\log~N_t \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
 ```
 
 * **Jacobian Adjustment:** Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
   
 ```math
-\log~\left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log~\left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})
+\log~\left| \frac{\d\log~N_{t}}{\d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log(N_{t})
 ```
 
 * **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $`\log~\Gamma(\cdot)`$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
