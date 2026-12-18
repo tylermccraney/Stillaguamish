@@ -50,7 +50,7 @@ N_t = U_t + \mu_t
 * **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($`t - \text{age}_a`$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
   
 ```math
-\log~\hat{N}_t = \log~\left( \sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a \right)
+\log~\hat{N}_t = \log~\sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a
 ```
 
 #### 3. Process & Observation Likelihoods (`model`)
@@ -64,7 +64,7 @@ N_t = U_t + \mu_t
 * **Jacobian Adjustment:** Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
   
 ```math
-\log~\left| \frac{\d\log~N_{t}}{\d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log(N_{t})
+\log~\left| \frac{d\log~N_{t}}{d\log~\mu_{t}} \right| = \log~\frac{\mu_{t}}{N_{t}} = \text{log\_mu}_{t} - \log(N_{t})
 ```
 
 * **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $`\log~\Gamma(\cdot)`$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
