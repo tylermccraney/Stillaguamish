@@ -43,7 +43,7 @@ This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for
 
 * **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($t - \text{age}_a$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
   
-  $`\log(\hat{N}_t) = \log \left( \sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a \right)`$
+  $`\log(\hat{N}_t) = \log~\left( \sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a \right)`$
 
 #### 3. Process & Observation Likelihoods (`model`)
 
@@ -53,18 +53,18 @@ This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for
   
   Because the distributional statement is placed on $\log(N_t)$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
   
-  $`\log \left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log \left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})`$
+  $`\log~\left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log~\left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})`$
 
-* **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $\log \Gamma(\cdot)$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
+* **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $\log~\Gamma(\cdot)$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
 
-  $`\begin{aligned}\log \mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) &= \log \binom{M_t}{R_t} + \log \Gamma(N_t - M_t + 1) - \log \Gamma(C_t - R_t + 1) - \log \Gamma(N_t - M_t - C_t + R_t + 1) \\
-  &\quad - \log \Gamma(N_t + 1) - \log \Gamma(C_t + 1) - \log \Gamma(N_t - C_t + 1)\end{aligned}`$
+  $`\begin{aligned}\log~\mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) &= \log~\binom{M_t}{R_t} + \log~\Gamma(N_t - M_t + 1) - \log~\Gamma(C_t - R_t + 1) - \log~\Gamma(N_t - M_t - C_t + R_t + 1) \\
+  &\quad - \log~\Gamma(N_t + 1) - \log~\Gamma(C_t + 1) - \log~\Gamma(N_t - C_t + 1)\end{aligned}`$
   
-* **Age Composition Likelihood:** For years $`t > \text{max\_age}`$ with sampled carcasses ($n_t = \sum_{a=1}^{A} y_{t,a} > 0$), the observed carcass age counts $\mathbf{y}_t = (y_{t,1}, \dots, y_{t,A})$ (`age_obs[t]`) follow a multinomial distribution:
+* **Age Composition Likelihood:** For years $`t > \text{max\_age}`$ with sampled carcasses ($`n_t = \sum_{a=1}^{A} y_{t,a} > 0`$), the observed carcass age counts $`\mathbf{y}_t = (y_{t,1}, \dots, y_{t,A})`$ (`age_obs[t]`) follow a multinomial distribution:
 
   $`\mathbf{y}_t \sim \text{Multinomial}\!\left(n_t, \mathbf{q}_t\right)`$
   
-  where the expected age-at-return proportions $\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})$ are computed via softmax transformation of cohort-specific expected log returns:
+  where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
   
   $`q_{t,a} = \frac{\hat{R}_{t - \text{age}_a} \, p_a}{\sum_{k=1}^{A} \hat{R}_{t - \text{age}_k} \, p_k}`$  
 
