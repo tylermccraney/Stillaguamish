@@ -1,5 +1,5 @@
 // 1sex-trad-simp-ckmr-ssm.stan
-// One-Sex Carcass-Only Shared-Age State-Space Stan Model
+// One-Sex Carcass-Only Shared-Age State Space Model
 
 functions {
   real hyper_cont_lpmf(int R, real N_tot, int C_mark, int M_draw) {
@@ -30,16 +30,16 @@ functions {
 
 data {
   int<lower=1> T;                  // Number of calendar years
-  int<lower=1> A;                  // Number of return age classes (4 with plus-group)
-  array[A] int<lower=1> ages;      // Return ages, e.g., {2, 3, 4, 5}
-  int<lower=1> max_age;            // Maximum return age, e.g., 5
+  int<lower=1> A;                  // Number of return age classes
+  array[A] int<lower=1> ages;      // Return ages
+  int<lower=1> max_age;            // Maximum return age
 
-  // Carcass + offspring CKMR counts per calendar year t (-9 for missing years)
-  array[T] int C;                  // Unique parents inferred from offspring
+  // Carcass + offspring counts per calendar year t (-9 for missing years)
   array[T] int M;                  // Genotyped carcasses
+  array[T] int C;                  // Unique parents inferred from offspring
   array[T] int R;                  // Carcass parent-offspring matches
 
-  // Observed age counts from sampled carcasses (last column = plus-group)
+  // Observed age counts from sampled carcasses
   array[T, A] int<lower=0> age_obs;
 }
 
@@ -63,7 +63,7 @@ parameters {
   real mu_log_init;
   real<lower=0> sigma_log_init;
 
-  // Shared 4-class age-at-return proportions (last element = plus-group)
+  // Shared 4-class age-at-return proportions
   simplex[A] p_age;
 }
 
@@ -93,7 +93,7 @@ transformed parameters {
 
 model {
   // --- Priors ---
-  log_mu ~ normal(7.0, 2.5);             // Smooth upper-tail regularization on log(mu)
+  log_mu ~ normal(7.0, 2.5);
   log_alpha ~ normal(1.5, 0.7);
   beta_scaled ~ exponential(2.0);
   sigma_proc ~ exponential(4.0);
@@ -101,10 +101,10 @@ model {
   mu_log_init ~ normal(8, 2);
   sigma_log_init ~ exponential(2.0);
 
-  // 4-class Chinook age prior matching empirical proportions (~9%, 42%, 45%, 3%)
+  // 4-class Chinook age prior matching empirical proportions ~ (10%, 40%, 45%, 5%)
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 
-  // --- Process Model & Jacobian ---
+  // --- Process Model & Jacobian Adjustment ---
   for (t in 1:T) {
     if (t <= max_age) {
       log(N[t]) ~ normal(mu_log_init, sigma_log_init);

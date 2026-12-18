@@ -47,7 +47,7 @@ N_t = U_t + \mu_t
 \log(\hat{R}_{t}) = \log(N_{t}) + \log(\alpha) - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)
 ```
 
-* **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($t - \text{age}_a$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
+* **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($`t - \text{age}_a`$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
   
 ```math
 \log(\hat{N}_t) = \log~\left( \sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a \right)
@@ -55,19 +55,19 @@ N_t = U_t + \mu_t
 
 #### 3. Process & Observation Likelihoods (`model`)
 
-* **Process Error & Jacobian Adjustment:** Log total spawners $\log(N_t)$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $\sigma_{\text{proc}}$ thereafter:
+* **Process Error & Jacobian Adjustment:** Log total spawners $`\log~N_t`$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $`\sigma_{\text{proc}}`$ thereafter:
 
 ```math
 \log(N_t) \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
 ```
 
-  Because the distributional statement is placed on $\log(N_t)$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
+  Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
   
 ```math
 \log~\left| \frac{d\log(N_{t})}{d\log(\mu_{t})} \right| = \log~\left(\frac{\mu_{t}}{N_{t}}\right) = \text{log\_mu}_{t} - \log(N_{t})
 ```
 
-* **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $\log~\Gamma(\cdot)$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
+* **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $`\log~\Gamma(\cdot)`$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
 
 ```math
 \log~\mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) = \log~\binom{M_t}{R_t} + \log~\Gamma(N_t - M_t + 1) - \log~\Gamma(C_t - R_t + 1) - \log~\Gamma(N_t - M_t - C_t + R_t + 1) - \log~\Gamma(N_t + 1) - \log~\Gamma(C_t + 1) - \log~\Gamma(N_t - C_t + 1)
@@ -90,7 +90,7 @@ Stan model:
 
 ```stan
 // 1sex-trad-simp-ckmr-ssm.stan
-// One-Sex Carcass-Only Shared-Age State-Space Stan Model
+// One-Sex Carcass-Only Shared-Age State Space Model
 
 functions {
   real hyper_cont_lpmf(int R, real N_tot, int C_mark, int M_draw) {
@@ -121,16 +121,16 @@ functions {
 
 data {
   int<lower=1> T;                  // Number of calendar years
-  int<lower=1> A;                  // Number of return age classes (4 with plus-group)
-  array[A] int<lower=1> ages;      // Return ages, e.g., {2, 3, 4, 5}
-  int<lower=1> max_age;            // Maximum return age, e.g., 5
+  int<lower=1> A;                  // Number of return age classes
+  array[A] int<lower=1> ages;      // Return ages
+  int<lower=1> max_age;            // Maximum return age
 
-  // Carcass + offspring CKMR counts per calendar year t (-9 for missing years)
-  array[T] int C;                  // Unique parents inferred from offspring
+  // Carcass + offspring counts per calendar year t (-9 for missing years)
   array[T] int M;                  // Genotyped carcasses
+  array[T] int C;                  // Unique parents inferred from offspring
   array[T] int R;                  // Carcass parent-offspring matches
 
-  // Observed age counts from sampled carcasses (last column = plus-group)
+  // Observed age counts from sampled carcasses
   array[T, A] int<lower=0> age_obs;
 }
 
@@ -154,7 +154,7 @@ parameters {
   real mu_log_init;
   real<lower=0> sigma_log_init;
 
-  // Shared 4-class age-at-return proportions (last element = plus-group)
+  // Shared 4-class age-at-return proportions
   simplex[A] p_age;
 }
 
@@ -184,7 +184,7 @@ transformed parameters {
 
 model {
   // --- Priors ---
-  log_mu ~ normal(7.0, 2.5);             // Smooth upper-tail regularization on log(mu)
+  log_mu ~ normal(7.0, 2.5);
   log_alpha ~ normal(1.5, 0.7);
   beta_scaled ~ exponential(2.0);
   sigma_proc ~ exponential(4.0);
@@ -247,19 +247,18 @@ library(posterior)
 library(tidyverse)
 
 # import age data
-by17_by25 <- readRDS("~/Library/CloudStorage/GoogleDrive-tmccraney@nwifc.org/My Drive/Stillaguamish/data/by17_by25.rds")
-
-by17_by25 <- bind_rows(by17_by25, .id = "brood_year")
-
 (
 sage <- 
-  group_by(by17_by25, brood_year, age) |> 
+  readRDS("../data/by17_by25.rds") |> 
+  bind_rows(.id = "brood_year") |>
+  group_by(brood_year, age) |> 
   count() |> 
   ungroup() |> 
   pivot_wider(names_from = age, names_prefix = "age", values_from = n) |> 
   rowwise() |>
   mutate(`age5+` = sum(age5, age6, na.rm = TRUE), brood_year = as.integer(brood_year)) |> 
-  select(brood_year, age2, age3, age4, `age5+`)
+  select(brood_year, age2, age3, age4, `age5+`) |> 
+  as.data.frame()
 )
 
 round(colSums(sage[-1])/sum(colSums(sage[-1])), 2)
@@ -284,7 +283,8 @@ age_mat <-
 (
 dat <- 
   read_tsv("Smith_et_al_2024_tab3.txt") |>
-  select(-G, -N_hyp_CV)
+  select(-G, -N_hyp_CV) |> 
+  as.data.frame()
 )
 
 # compile Stan model
@@ -322,7 +322,7 @@ N_draws <- fit_ssm$draws("N", format = "draws_matrix")
 
 (
 fit_summary <- 
-  tibble(
+  data.frame(
     year = dat$BY,
     number_observed = dat$C - dat$R + dat$M,
     N = apply(N_draws, 2, median) |> round(),
