@@ -359,6 +359,7 @@ dat <-
 # compile Stan model
 mod <- cmdstan_model("../Stillaguamish/1sex-trad-simp-ckmr-ssm.stan")
 
+(
 stan_data <- 
   list(
     `T` = nrow(dat),
@@ -369,8 +370,49 @@ stan_data <-
     M = as.integer(dat$M),
     R = as.integer(dat$R),
     age_obs = age_mat)
+)
+```
 
+    ## $T
+    ## [1] 15
+    ## 
+    ## $A
+    ## [1] 4
+    ## 
+    ## $ages
+    ## [1] 2 3 4 5
+    ## 
+    ## $max_age
+    ## [1] 5
+    ## 
+    ## $C
+    ##  [1] 468 703 334 854 855 404 121  75 345 301 333 357 611 560 502
+    ## 
+    ## $M
+    ##  [1]  72 147  54 112 164 211  61  49  63 194  64  94  58 106 280
+    ## 
+    ## $R
+    ##  [1] 19 83 21 58 78 85 17  9 20 54 18 35 24 37 90
+    ## 
+    ## $age_obs
+    ##      age2 age3 age4 age5+
+    ## 2008    0    0    0     0
+    ## 2009    0    0    0     0
+    ## 2010    0    0    0     0
+    ## 2011    0    0    0     0
+    ## 2012    0    0    0     0
+    ## 2013    0    0    0     0
+    ## 2014    0    0    0     0
+    ## 2015    0    0    0     0
+    ## 2016    0    0    0     0
+    ## 2017   12   49   36     7
+    ## 2018    0    0    0     0
+    ## 2019    5   57   28     2
+    ## 2020   13   14   26     2
+    ## 2021    7   49   44     3
+    ## 2022    7  127  117     7
 
+``` r
 # fit via cmdstanr
 fit_ssm <- mod$sample(
   data = stan_data,
@@ -386,102 +428,101 @@ fit_ssm <- mod$sample(
     ## 
     ## Chain 1 Iteration:    1 / 2000 [  0%]  (Warmup) 
     ## Chain 1 Iteration:  100 / 2000 [  5%]  (Warmup) 
+    ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup)
+
     ## Chain 2 Iteration:    1 / 2000 [  0%]  (Warmup) 
     ## Chain 2 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 2 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 3 Iteration:    1 / 2000 [  0%]  (Warmup) 
     ## Chain 3 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup)
-
+    ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 4 Iteration:    1 / 2000 [  0%]  (Warmup) 
     ## Chain 4 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 4 Iteration:  200 / 2000 [ 10%]  (Warmup)
-
-    ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 1 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
+    ## Chain 4 Iteration:  200 / 2000 [ 10%]  (Warmup) 
+    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 2 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 2 Iteration:  400 / 2000 [ 20%]  (Warmup) 
     ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 3 Iteration:  400 / 2000 [ 20%]  (Warmup) 
     ## Chain 4 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 2 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 3 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 4 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 4 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 4 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 1 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 2 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 4 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 4 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 4 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 2 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 2 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 3 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 3 Iteration:  800 / 2000 [ 40%]  (Warmup) 
     ## Chain 3 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 4 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 4 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
     ## Chain 4 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 4 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 4 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
     ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
     ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
     ## Chain 2 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
     ## Chain 2 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
     ## Chain 2 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 3 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
     ## Chain 4 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 2 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 2 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
     ## Chain 4 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
     ## Chain 4 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 4 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
     ## Chain 1 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 2 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 2 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 2 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 4 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 4 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
     ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 1 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
     ## Chain 1 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 2 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 2 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
-    ## Chain 2 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 3 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 2 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
     ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 4 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 2 finished in 1.0 seconds.
     ## Chain 4 finished in 0.9 seconds.
     ## Chain 1 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 1 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 2 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
+    ## Chain 2 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 2 Iteration: 2000 / 2000 [100%]  (Sampling) 
     ## Chain 1 finished in 1.0 seconds.
+    ## Chain 2 finished in 1.1 seconds.
+    ## Chain 3 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 3 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 3 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
     ## Chain 3 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 3 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 3 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 3 finished in 1.4 seconds.
+    ## Chain 3 finished in 6.0 seconds.
     ## 
     ## All 4 chains finished successfully.
-    ## Mean chain execution time: 1.1 seconds.
-    ## Total execution time: 1.4 seconds.
+    ## Mean chain execution time: 2.3 seconds.
+    ## Total execution time: 6.1 seconds.
 
 ``` r
 # check HMC diagnostics (should show 0 divergences)
@@ -492,10 +533,10 @@ fit_ssm$diagnostic_summary()
     ## [1] 0 0 0 0
     ## 
     ## $num_max_treedepth
-    ## [1] 0 0 0 0
+    ## [1]   0   0 591   0
     ## 
     ## $ebfmi
-    ## [1] 0.8021737 0.9335720 0.9044957 0.9019695
+    ## [1] 0.9414624 1.0004150 0.8636334 0.9572804
 
 ``` r
 # extract and summarize draws in exact format
@@ -518,29 +559,31 @@ fit_summary <-
     ## # A tibble: 15 × 7
     ##     year number_observed     N N_L95 N_U95 N_Chapman N_redd
     ##    <dbl>           <dbl> <dbl> <dbl> <dbl>     <dbl>  <dbl>
-    ##  1  2008             521  1668  1280  2410      1711   1671
-    ##  2  2009             767  1275  1122  1492      1239   1001
-    ##  3  2010             367  1092   742  1609       837    783
-    ##  4  2011             908  1675  1433  2011      1637   1017
-    ##  5  2012             941  1734  1526  2000      1787   1534
-    ##  6  2013             530  1021   889  1198       997    854
-    ##  7  2014             165   559   375   890       419    432
-    ##  8  2015             115   569   322  1110       379    459
-    ##  9  2016             388   975   770  1348      1053    861
-    ## 10  2017             441  1133   937  1407      1070   1075
-    ## 11  2018             379  1019   808  1371       966    665
-    ## 12  2019             416   996   803  1254       944    503
-    ## 13  2020             645  1688  1229  2369      1443    702
-    ## 14  2021             629  1546  1251  1995      1579    555
-    ## 15  2022             692  1541  1335  1798      1530   1407
+    ##  1  2008             521  1669  1274  2392      1711   1671
+    ##  2  2009             767  1276  1122  1491      1239   1001
+    ##  3  2010             367  1089   747  1608       837    783
+    ##  4  2011             908  1677  1444  2039      1637   1017
+    ##  5  2012             941  1734  1520  2026      1787   1534
+    ##  6  2013             530  1019   891  1199       997    854
+    ##  7  2014             165   550   379   909       419    432
+    ##  8  2015             115   557   325  1073       379    459
+    ##  9  2016             388   976   763  1328      1053    861
+    ## 10  2017             441  1137   940  1389      1070   1075
+    ## 11  2018             379  1014   808  1352       966    665
+    ## 12  2019             416   993   805  1259       944    503
+    ## 13  2020             645  1699  1231  2399      1443    702
+    ## 14  2021             629  1544  1240  2010      1579    555
+    ## 15  2022             692  1543  1345  1797      1530   1407
 
 ``` r
 ggplot(fit_summary, aes(x = year)) +
   geom_col(aes(y = N_redd, fill = "N_redd")) +
   geom_pointrange(aes(y = N, ymin = N_L95, ymax = N_U95, shape = "N"), fill = "white") +
-  geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1) +
+  geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1, colour = "darkblue") +
   scale_shape_manual(values = c(N = 21, N_Chapman = 4), name = NULL) +
-  scale_fill_manual(values = c(N_redd = "gray"), name = NULL)
+  scale_fill_manual(values = c(N_redd = "gray"), name = NULL) +
+  labs(y = "Escapement (N)", x = NULL) +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x = element_blank(), legend.position = "bottom")
 ```
 
 ![](1sex-trad-simp-ckmr-ssm_files/figure-gfm/unnamed-chunk-1-1.png)<!-- -->

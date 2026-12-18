@@ -223,7 +223,7 @@ generated quantities {
 
 R code to prepare input data and run Stan model:  
 
-```{r}
+```{r, fig.width=9}
 library(cmdstanr)
 library(posterior)
 library(tidyverse)
@@ -272,6 +272,7 @@ dat <-
 # compile Stan model
 mod <- cmdstan_model("../Stillaguamish/1sex-trad-simp-ckmr-ssm.stan")
 
+(
 stan_data <- 
   list(
     `T` = nrow(dat),
@@ -282,7 +283,7 @@ stan_data <-
     M = as.integer(dat$M),
     R = as.integer(dat$R),
     age_obs = age_mat)
-
+)
 
 # fit via cmdstanr
 fit_ssm <- mod$sample(
@@ -316,8 +317,10 @@ fit_summary <-
 ggplot(fit_summary, aes(x = year)) +
   geom_col(aes(y = N_redd, fill = "N_redd")) +
   geom_pointrange(aes(y = N, ymin = N_L95, ymax = N_U95, shape = "N"), fill = "white") +
-  geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1) +
+  geom_point(aes(y = N_Chapman, shape = "N_Chapman"), size =3, stroke = 1, colour = "darkblue") +
   scale_shape_manual(values = c(N = 21, N_Chapman = 4), name = NULL) +
-  scale_fill_manual(values = c(N_redd = "gray"), name = NULL)
+  scale_fill_manual(values = c(N_redd = "gray"), name = NULL) +
+  labs(y = "Escapement (N)", x = NULL) +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x = element_blank(), legend.position = "bottom")
 
 ```
