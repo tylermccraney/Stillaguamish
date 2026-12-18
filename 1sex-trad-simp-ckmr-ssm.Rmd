@@ -11,7 +11,7 @@ output:
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, error = FALSE, message = FALSE)
 ```
 
-This is a One-Sex Close-Kin Mark-Recapture State-Space Model written in Stan for Chinook salmon with age structure. It estimates annual escapement ($N_t$), Ricker stock-recruitment parameters, and age-at-return proportions using genetic Parent-Offspring Pairs (POPs) and carcass age data.  
+This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon with age written in Stan. It estimates annual escapement ($N_t$), Ricker stock-recruitment parameters, and age-at-return proportions using genetic Parent-Offspring Pairs (POPs) and carcass ages.  
 
 ### How the Model Works
 
@@ -79,7 +79,9 @@ N_t = U_t + \mu_t
 \mathbf{y}_t \sim \text{Multinomial}\!\left(n_t, \mathbf{q}_t\right)
 ```
 
+<dl><dd>
 where the expected age-at-return proportions $`\mathbf{q}_t = (q_{t,1}, \dots, q_{t,A})`$ are computed via softmax transformation of cohort-specific expected log returns:
+</dd></dl>
   
 ```math
 q_{t,a} = \frac{\hat{R}_{t - \text{age}_a} \, p_a}{\sum_{k=1}^{A} \hat{R}_{t - \text{age}_k} \, p_k}
