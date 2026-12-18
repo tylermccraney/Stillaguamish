@@ -11,13 +11,13 @@ output:
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, error = FALSE, message = FALSE)
 ```
 
-This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon with age structure. It estimates annual escapement ($N_t$), Ricker stock-recruitment parameters, and age-at-return proportions using genetic Parent-Offspring Pairs (POPs) and carcass ages.  
+This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon with age structure. It estimates annual escapement $N_t$, Ricker stock-recruitment parameters, and age-at-return proportions using genetic Parent-Offspring Pairs (POPs) and carcass ages.  
 
 ### How the Model Works
 
 ##### 1. Data & Boundary Condition (`data` & `transformed data`)
 
-* **CKMR Counts (`C`, `M`, `R`):** In each return year $`t \in \{1, \dots, T\}`$:
+* **CKMR Counts (`M`, `C`, `R`):** In each return year $`t \in \{1, \dots, T\}`$:
 
   * $M_{t}$: Genotyped adult carcasses _Marked_ on the spawning grounds.
   
@@ -58,7 +58,7 @@ N_t = U_t + \mu_t
 * **Process Error:** Log total spawners $`\log~N_t`$ initialize from a shared prior during the burn-in years ($`t \le \text{max\_age}`$) and deviate from expected returns with log-normal process error $`\sigma_{\text{proc}}`$ thereafter:
 
 ```math
-\log~N_t \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log(\hat{N}_t), \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
+\log~N_t \sim \begin{cases} \mathcal{N}(\mu_{\text{init}}, \sigma_{\text{init}}^2) & \text{if } t \le \text{max\_age} \\ \mathcal{N}(\log~\hat{N}_t, \sigma_{\text{proc}}^2) & \text{if } t > \text{max\_age} \end{cases}
 ```
 
 * **Jacobian Adjustment:** Because the distributional statement is placed on $`\log~N_t`$ rather than the sampled parameter $`\text{log\_mu}_{t}`$, the model applies the Jacobian adjustment:
