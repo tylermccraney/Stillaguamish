@@ -11,7 +11,7 @@ output:
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, error = FALSE, message = FALSE)
 ```
 
-This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon with age written in Stan. It estimates annual escapement ($N_t$), Ricker stock-recruitment parameters, and age-at-return proportions using genetic Parent-Offspring Pairs (POPs) and carcass ages.  
+This is a One-Sex Close-Kin Mark-Recapture State Space Model for Chinook salmon with age structure. It estimates annual escapement ($N_t$), Ricker stock-recruitment parameters, and age-at-return proportions using genetic Parent-Offspring Pairs (POPs) and carcass ages.  
 
 ### How the Model Works
 
@@ -41,13 +41,13 @@ N_t = U_t + \mu_t
 
   This ensures $N_{t}$ respects the known lower bound $U_{t}$ while keeping the sampled parameter space unconstrained.
 
-* **Ricker Stock-Recruitment:** Expected recruits $\hat{R}_t$ produced by spawners in brood year $t$ follow a Ricker stock-recruitment relationship:
+* **Ricker Stock-Recruitment:** Expected recruits $`\hat{R}_t`$ produced by spawners in brood year $t$ follow a Ricker stock-recruitment relationship:
   
 ```math
 \log~\hat{R}_{t} = \log~N_{t} + \log~\alpha - \beta_{\text{scaled}}\left(\frac{N_{t}}{1000}\right)
 ```
 
-* **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $\hat{N}_t$ are obtained by summing expected recruits from past brood years ($`t - \text{age}_a`$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
+* **Cohort Reconstruction (`log_N_expected`):** For years $`t > \text{max\_age}`$, expected total spawners $`\hat{N}_t`$ are obtained by summing expected recruits from past brood years ($`t - \text{age}_a`$) weighted by the shared age-at-return proportions $`\mathbf{p} = (p_1, \dots, p_A)`$ (`p_age`), computed on the log scale via `log_sum_exp`:
   
 ```math
 \log~\hat{N}_t = \log~\sum_{a=1}^{A} \hat{R}_{t - \text{age}_a} \, p_a
