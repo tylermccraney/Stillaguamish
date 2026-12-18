@@ -70,7 +70,7 @@ N_t = U_t + \mu_t
 * **Continuous Hypergeometric CKMR Likelihood (`hyper_cont_lpmf`):** Standard hypergeometric sampling (drawing $M_{t}$ carcasses without replacement from a population of $N_{t}$ containing $C_{t}$ marked parents) requires an integer population size. Using the log-gamma function $\log~\Gamma(\cdot)$ instead of discrete factorials extends the log probability mass function continuously to real-valued $N_{t}$:  
 
 ```math
-\(\log~\mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) = \log~\binom{M_t}{R_t} + \log~\Gamma(N_t - M_t + 1) - \log~\Gamma(C_t - R_t + 1) - \log~\Gamma(N_t - M_t - C_t + R_t + 1) - \log~\Gamma(N_t + 1) - \log~\Gamma(C_t + 1) - \log~\Gamma\)(N_t - C_t + 1)
+\log~\mathcal{L}_{\text{CKMR}}(R_t \mid N_t, C_t, M_t) = \log~\binom{M_t}{R_t} + \log~\Gamma(N_t - M_t + 1) - \log~\Gamma(C_t - R_t + 1) - \log~\Gamma(N_t - M_t - C_t + R_t + 1) - \log~\Gamma(N_t + 1) - \log~\Gamma(C_t + 1) - \log~\Gamma(N_t - C_t + 1)
 ```
 
 * **Age Composition Likelihood:** For years $`t > \text{max\_age}`$ with sampled carcasses ($`n_t = \sum_{a=1}^{A} y_{t,a} > 0`$), the observed carcass age counts $`\mathbf{y}_t = (y_{t,1}, \dots, y_{t,A})`$ (`age_obs[t]`) follow a multinomial distribution:
