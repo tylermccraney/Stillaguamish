@@ -1,5 +1,5 @@
 // 1sex-drop-simp-ckmr-issm.stan
-// One-Sex Carcass-Only Shared-Age State-Space Stan Model
+// One-Sex Carcass+Migrant Shared-Age Integrated State Space Model
 
 functions {
   real hyper_cont_lpmf(int R, real N_tot, int C_mark, int M_draw) {
@@ -30,17 +30,17 @@ functions {
 
 data {
   int<lower=1> T;                  // Number of calendar years
-  int<lower=1> A;                  // Number of return age classes (e.g., 4 with plus-group)
-  array[A] int<lower=1> ages;      // Return ages, e.g., {2, 3, 4, 5}
-  int<lower=1> max_age;            // Maximum return age, e.g., 5
+  int<lower=1> A;                  // Number of return age classes
+  array[A] int<lower=1> ages;      // Return ages
+  int<lower=1> max_age;            // Maximum return age
 
-  // CKMR & Mark-Recapture counts per calendar year t (-9 for missing years)
+  // CKMR & MR counts per calendar year t (-9 for missing years)
   array[T] int C;                  // Unique parents inferred from offspring
   array[T] int Mc;                 // Genotyped carcasses
   array[T] int Rc;                 // Carcass parent-offspring CKMR matches
   array[T] int Mm;                 // Genotyped migrating adults
   array[T] int Rm;                 // Migrating parent-offspring CKMR matches
-  array[T] int R_cm;               // Migrating adults recovered as carcasses (cis-generational GMR)
+  array[T] int R_cm;               // Migrating adults recovered as carcasses
 
   // Observed age counts from sampled adults in year t (set row to 0s if unavailable)
   array[T, A] int<lower=0> age_obs;
@@ -54,7 +54,7 @@ transformed data {
     // Minimum unique spawners known from carcass CKMR
     U_spawn[t] = (C[t] > 0 && Rc[t] >= 0 && Mc[t] > 0) ? (C[t] - Rc[t] + Mc[t]) : 0;
 
-    // Minimum unique run members known from migrating CKMR and/or migrator-carcass MR
+    // Minimum unique run members known from migrating CKMR and/or migrant-carcass MR
     real u_ckmr_mig = (C[t] > 0 && Rm[t] >= 0 && Mm[t] > 0) ? (C[t] - Rm[t] + Mm[t]) : 0;
     real u_mr_cm    = (R_cm[t] >= 0 && Mm[t] > 0 && Mc[t] > 0) ? (Mm[t] - R_cm[t] + Mc[t]) : 0;
     U_mig[t]        = fmax(u_ckmr_mig, u_mr_cm);
@@ -125,13 +125,13 @@ model {
   // --- Priors (with exponential regularization on scale/rate parameters) ---
   log_alpha ~ normal(1.5, 0.7);
   beta_scaled ~ exponential(2.0);
-  sigma_proc ~ exponential(4.0);
+  sigma_proc ~ exponential(6.5);
 
-  mu_log_init ~ normal(8, 2);
-  sigma_log_init ~ normal(0.5, 0.25);
+  mu_log_init ~ normal(8, 1);
+  sigma_log_init ~ normal(0.25, 0.125);
 
-  mu_logit_s ~ normal(1.5, 1.0);
-  sigma_logit_s ~ exponential(5.0);
+  mu_logit_s ~ normal(2.0, 1.0);
+  sigma_logit_s ~ exponential(3.5);
   z_logit_s ~ std_normal();
 
   p_age ~ dirichlet([1.2, 3.5, 4.9, 0.4]');
@@ -146,19 +146,19 @@ model {
     target += log_mu_spawn[t] - log(N_spawn[t]);
   }
 
-  // --- Integrated Observation Model (CKMR + Migrator-Carcass MR + Age) ---
+  // --- Integrated Observation Model (CKMR + Migrant-Carcass MR + Age) ---
   for (t in 1:T) {
     // 1. Carcass CKMR (requires smolts + carcasses)
     if (C[t] > 0 && Rc[t] >= 0 && Mc[t] > 0) {
       target += hyper_cont_lpmf(Rc[t] | N_spawn[t], C[t], Mc[t]);
     }
 
-    // 2. Migrating CKMR (requires smolts + migrators)
+    // 2. Migrating CKMR (requires smolts + migrants)
     if (C[t] > 0 && Rm[t] >= 0 && Mm[t] > 0) {
       target += hyper_cont_lpmf(Rm[t] | N_run[t], C[t], Mm[t]);
     }
 
-    // 3. Within-season Migrator-to-Carcass Mark-Recapture (works WITH OR WITHOUT smolts)
+    // 3. Within-season Migrant-to-Carcass Mark-Recapture (works WITH OR WITHOUT smolts)
     if (R_cm[t] >= 0 && Mm[t] > 0 && Mc[t] > 0) {
       target += hyper_cont_lpmf(R_cm[t] | N_run[t], Mm[t], Mc[t]);
     }
@@ -209,14 +209,3 @@ generated quantities {
     }
   }
 }
-
-
-// # Count unique individuals appearing in BOTH the migrator table and carcass table per year
-// R_cm_vec <- sapply(dat$BY, function(yr) {
-//   migs_yr <- meta_df$sample_id[meta_df$stage=="migrator" & meta_df$spawn_year==yr]
-//   carc_yr <- meta_df$sample_id[meta_df$stage=="carcass"  & meta_df$spawn_year==yr]
-//   if (length(migs_yr)==0 || length(carc_yr)==0) return(-9L)
-//   length(intersect(migs_yr, carc_yr))
-// })
-// 
-// stan_data$R_cm <- as.integer(R_cm_vec)
