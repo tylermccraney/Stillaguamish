@@ -1,3 +1,9 @@
+library(cmdstanr)
+library(posterior)
+library(tidyverse)
+library(bayesplot)
+library(patchwork)
+
 # --- 1. Dimensions & True Biological Parameters ---
 T_years <- 20
 ages <- c(2L, 3L, 4L, 5L)
@@ -18,7 +24,7 @@ mu_logit_s <- 2    # plogis(2) ≈ 0.88 survival from migration to spawning
 sigma_logit_s <- 0.3
 
 # True Age-at-Return Proportions (matching Dirichlet prior scale)
-p_age <- c(0.12, 0.35, 0.49, 0.04)
+p_age <- c(0.10, 0.40, 0.45, 0.05)
 
 # --- 2. Simulate Latent Population Dynamics ---
 N_run_true <- numeric(T_years)
@@ -147,10 +153,6 @@ str(stan_data)
 
 ################################################################################
 
-# library(cmdstanr)
-# library(posterior)
-# library(tidyverse)
-
 # --- 1. Compile & Fit the Stan Model ---
 mod <- cmdstan_model("stan/1sex-drop-simp-ckmr-issm.stan")
 
@@ -278,8 +280,6 @@ ggplot(plot_df, aes(x = year)) +
 
 ################################################################################
 
-# library(bayesplot)
-# library(patchwork)
 
 color_scheme_set("brightblue")
 

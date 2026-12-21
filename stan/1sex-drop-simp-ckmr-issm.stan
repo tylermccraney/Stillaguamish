@@ -128,7 +128,7 @@ model {
   sigma_proc ~ exponential(6.5);
 
   mu_log_init ~ normal(8, 1);
-  sigma_log_init ~ normal(0.25, 0.125);
+  sigma_log_init ~ normal(0.25, 0.10);
 
   mu_logit_s ~ normal(2.0, 1.0);
   sigma_logit_s ~ exponential(3.5);
