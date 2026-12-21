@@ -37,10 +37,10 @@ data {
   // CKMR & MR counts per calendar year t (-9 for missing years)
   array[T] int C;                  // Unique parents inferred from offspring
   array[T] int Mc;                 // Genotyped carcasses
-  array[T] int Rc;                 // Carcass parent-offspring CKMR matches
-  array[T] int Mm;                 // Genotyped migrating adults
-  array[T] int Rm;                 // Migrating parent-offspring CKMR matches
-  array[T] int R_cm;               // Migrating adults recovered as carcasses
+  array[T] int Rc;                 // Carcass POPs
+  array[T] int Mm;                 // Genotyped migrants
+  array[T] int Rm;                 // Migrant POPs
+  array[T] int R_cm;               // Migrants recovered as carcasses
 
   // Observed age counts from sampled adults in year t (set row to 0s if unavailable)
   array[T, A] int<lower=0> age_obs;
@@ -134,7 +134,7 @@ model {
   sigma_logit_s ~ exponential(3.5);
   z_logit_s ~ std_normal();
 
-  p_age ~ dirichlet([1.2, 3.5, 4.9, 0.4]');
+  p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 
   // --- Process Model & Jacobian ---
   for (t in 1:T) {

@@ -344,50 +344,50 @@ ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_c
 # 
 # # --- 1. Dimensions & True Biological Parameters ---
 # T_years <- 20
-# ages    <- c(3L, 4L, 5L, 6L)
-# A       <- length(ages)
+# ages <- c(3L, 4L, 5L, 6L)
+# A <- length(ages)
 # max_age <- max(ages)
 # 
 # # Ricker & Process Parameters
-# log_alpha   <- 1.6
+# log_alpha <- 1.6
 # beta_scaled <- 0.45
-# sigma_proc  <- 0.15
+# sigma_proc <- 0.15
 # 
 # # Initial Run Size & Pre-Spawn Survival
-# mu_log_init    <- 8.0
+# mu_log_init <- 8.0
 # sigma_log_init <- 0.25
-# mu_logit_s     <- 1.5
-# sigma_logit_s  <- 0.30
-# p_age          <- c(0.12, 0.35, 0.49, 0.04)
+# mu_logit_s <- 1.5
+# sigma_logit_s <- 0.30
+# p_age <- c(0.12, 0.35, 0.49, 0.04)
 # 
 # # --- 2. Individual-Level Realism & Sampling Controls ---
-# n_smolts_sampled <- 120L   # Smolts genotyped per year (drives endogenous C_t!)
-# Mm_target        <- 200L   # Target migrating adults sampled per year
-# Mc_target        <- 220L   # Target carcasses sampled per year
-# n_aged_target    <- 150L   # Target adults aged per year
+# n_smolts_sampled <- 120L # Smolts genotyped per year (drives endogenous C_t!)
+# Mm_target <- 200L # Target migrating adults sampled per year
+# Mc_target <- 220L # Target carcasses sampled per year
+# n_aged_target <- 150L # Target adults aged per year
 # 
 # # Reproductive Skew (Dirichlet concentration parameter alpha_fec):
-# #   alpha_fec = 100  -> Near-equal fecundity (matches standard hypergeometric assumption)
-# #   alpha_fec = 1.0  -> Exponential family sizes (moderate salmonid sweepstakes)
-# #   alpha_fec = 0.3  -> Heavy reproductive skew (stress-tests C_t shrinkage & bias)
+# # alpha_fec = 100 -> Near-equal fecundity (matches standard hypergeometric assumption)
+# # alpha_fec = 1.0 -> Exponential family sizes (moderate salmonid sweepstakes)
+# # alpha_fec = 0.3 -> Heavy reproductive skew (stress-tests C_t shrinkage & bias)
 # alpha_fec <- 1.5
 # 
 # # Pre-spawn survival selectivity (0 = random mortality; >0 = females survive better)
 # fem_surv_offset <- 0.0
 # 
 # # --- 3. Initialize Storage ---
-# N_run_true    <- integer(T_years)
-# N_spawn_true  <- integer(T_years)
-# s_true        <- numeric(T_years)
-# log_R_exp     <- numeric(T_years)
+# N_run_true <- integer(T_years)
+# N_spawn_true <- integer(T_years)
+# s_true <- numeric(T_years)
+# log_R_exp <- numeric(T_years)
 # 
-# C_obs    <- integer(T_years)
-# Mc_obs   <- integer(T_years)
-# Rc_obs   <- integer(T_years)
-# Mm_obs   <- integer(T_years)
-# Rm_obs   <- integer(T_years)
+# C_obs <- integer(T_years)
+# Mc_obs <- integer(T_years)
+# Rc_obs <- integer(T_years)
+# Mm_obs <- integer(T_years)
+# Rm_obs <- integer(T_years)
 # R_cm_obs <- integer(T_years)
-# age_obs  <- matrix(0L, nrow = T_years, ncol = A)
+# age_obs <- matrix(0L, nrow = T_years, ncol = A)
 # 
 # # Store full individual tables if you want to inspect pedigrees later
 # adult_pedigree <- vector("list", T_years)
@@ -395,7 +395,7 @@ ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_c
 # 
 # # --- 4. Simulate Year-by-Year Individual Dynamics & Sampling ---
 # for (t in 1:T_years) {
-#   
+# 
 #   # A. Determine True Run Size & Individual Ages
 #   if (t <= max_age) {
 #     N_run_t <- as.integer(round(exp(rnorm(1, mu_log_init, sigma_log_init))))
@@ -408,81 +408,81 @@ ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_c
 #       cohort_returns[a] <- exp(log_R_exp[brood_yr]) * p_age[a]
 #     }
 #     age_props_t <- cohort_returns / sum(cohort_returns)
-#     
+# 
 #     log_N_run_exp <- log(sum(cohort_returns))
-#     N_run_t       <- as.integer(round(exp(rnorm(1, log_N_run_exp, sigma_proc))))
-#     ind_ages      <- sample(ages, size = N_run_t, replace = TRUE, prob = age_props_t)
+#     N_run_t <- as.integer(round(exp(rnorm(1, log_N_run_exp, sigma_proc))))
+#     ind_ages <- sample(ages, size = N_run_t, replace = TRUE, prob = age_props_t)
 #   }
 #   N_run_true[t] <- N_run_t
-#   
+# 
 #   # B. Create Individual Adult Population Table
 #   # Assign unique fish IDs, sex (50/50), and individual pre-spawn survival
 #   base_logit_s <- rnorm(1, mu_logit_s, sigma_logit_s)
-#   sex_vec      <- sample(c("F", "M"), size = N_run_t, replace = TRUE)
-#   ind_logit_s  <- base_logit_s + ifelse(sex_vec == "F", fem_surv_offset / 2, -fem_surv_offset / 2)
-#   
+#   sex_vec <- sample(c("F", "M"), size = N_run_t, replace = TRUE)
+#   ind_logit_s <- base_logit_s + ifelse(sex_vec == "F", fem_surv_offset / 2, -fem_surv_offset / 2)
+# 
 #   adults <- data.frame(
-#     fish_id  = paste0("Y", t, "_A", seq_len(N_run_t)),
-#     sex      = sex_vec,
-#     age      = ind_ages,
+#     fish_id = paste0("Y", t, "_A", seq_len(N_run_t)),
+#     sex = sex_vec,
+#     age = ind_ages,
 #     survived = rbinom(N_run_t, size = 1, prob = plogis(ind_logit_s)) == 1
 #   )
-#   
+# 
 #   # Ensure at least 1 male and 1 female survive to spawn
 #   if (sum(adults$survived & adults$sex == "F") == 0) adults$survived[which(adults$sex == "F")[1]] <- TRUE
 #   if (sum(adults$survived & adults$sex == "M") == 0) adults$survived[which(adults$sex == "M")[1]] <- TRUE
-#   
+# 
 #   N_spawn_true[t] <- sum(adults$survived)
-#   s_true[t]       <- N_spawn_true[t] / N_run_true[t]
-#   
+#   s_true[t] <- N_spawn_true[t] / N_run_true[t]
+# 
 #   # Expected Ricker recruits for future years
 #   log_R_exp[t] <- log(N_spawn_true[t]) + log_alpha - beta_scaled * (N_spawn_true[t] / 1000.0)
-#   
+# 
 #   # C. Simulate Sampling Events on Actual Individuals
 #   # 1. Migrant sampling (before pre-spawn mortality)
 #   Mm_t <- min(Mm_target, N_run_t)
 #   adults$sampled_mig <- FALSE
 #   adults$sampled_mig[sample(seq_len(N_run_t), size = Mm_t, replace = FALSE)] <- TRUE
-#   
+# 
 #   # 2. Carcass sampling (only among fish that survived to spawn!)
 #   spawner_idx <- which(adults$survived)
 #   Mc_t <- min(Mc_target, length(spawner_idx))
 #   adults$sampled_carc <- FALSE
 #   adults$sampled_carc[sample(spawner_idx, size = Mc_t, replace = FALSE)] <- TRUE
-#   
+# 
 #   # 3. Age composition sampling (sampled from migrating run for t > max_age)
 #   if (t > max_age && n_aged_target > 0) {
 #     aged_idx <- sample(seq_len(N_run_t), size = min(n_aged_target, N_run_t), replace = FALSE)
 #     age_obs[t, ] <- as.integer(table(factor(adults$age[aged_idx], levels = ages)))
 #   }
-#   
+# 
 #   # D. Simulate Reproduction & Smolt Pedigree (Endogenous C_t!)
-#   fem_spawners  <- adults[adults$survived & adults$sex == "F", ]
+#   fem_spawners <- adults[adults$survived & adults$sex == "F", ]
 #   male_spawners <- adults[adults$survived & adults$sex == "M", ]
-#   
+# 
 #   # Draw relative individual reproductive weights via Gamma (= Dirichlet weights)
-#   w_fem  <- rgamma(nrow(fem_spawners),  shape = alpha_fec, rate = 1)
+#   w_fem <- rgamma(nrow(fem_spawners),  shape = alpha_fec, rate = 1)
 #   w_male <- rgamma(nrow(male_spawners), shape = alpha_fec, rate = 1)
-#   
+# 
 #   # Assign each sampled smolt a mother and a father from the spawning pool
 #   smolts <- data.frame(
-#     smolt_id  = paste0("Y", t, "_S", seq_len(n_smolts_sampled)),
+#     smolt_id = paste0("Y", t, "_S", seq_len(n_smolts_sampled)),
 #     mother_id = sample(fem_spawners$fish_id,  size = n_smolts_sampled, replace = TRUE, prob = w_fem),
 #     father_id = sample(male_spawners$fish_id, size = n_smolts_sampled, replace = TRUE, prob = w_male)
 #   )
-#   
+# 
 #   # Inferred unique parents from smolt genotypes (both mothers and fathers)
 #   inferred_parents <- unique(c(smolts$mother_id, smolts$father_id))
 #   adults$inferred_parent <- adults$fish_id %in% inferred_parents
-#   
+# 
 #   # E. Tally Observed Counts Directly from Individual Overlaps
-#   C_obs[t]    <- length(inferred_parents)
-#   Mm_obs[t]   <- sum(adults$sampled_mig)
-#   Mc_obs[t]   <- sum(adults$sampled_carc)
-#   Rc_obs[t]   <- sum(adults$sampled_carc & adults$inferred_parent)
-#   Rm_obs[t]   <- sum(adults$sampled_mig  & adults$inferred_parent)
+#   C_obs[t] <- length(inferred_parents)
+#   Mm_obs[t] <- sum(adults$sampled_mig)
+#   Mc_obs[t] <- sum(adults$sampled_carc)
+#   Rc_obs[t] <- sum(adults$sampled_carc & adults$inferred_parent)
+#   Rm_obs[t] <- sum(adults$sampled_mig  & adults$inferred_parent)
 #   R_cm_obs[t] <- sum(adults$sampled_mig  & adults$sampled_carc)
-#   
+# 
 #   adult_pedigree[[t]] <- adults
 #   smolt_pedigree[[t]] <- smolts
 # }
@@ -493,36 +493,36 @@ ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_c
 # 
 # # --- 6. Package Data for cmdstanr ---
 # stan_data <- list(
-#   T       = T_years,
-#   A       = A,
-#   ages    = ages,
+#   T = T_years,
+#   A = A,
+#   ages = ages,
 #   max_age = max_age,
-#   C       = C_obs,
-#   Mc      = Mc_obs,
-#   Rc      = Rc_obs,
-#   Mm      = Mm_obs,
-#   Rm      = Rm_obs,
-#   R_cm    = R_cm_obs,
+#   C = C_obs,
+#   Mc = Mc_obs,
+#   Rc = Rc_obs,
+#   Mm = Mm_obs,
+#   Rm = Rm_obs,
+#   R_cm = R_cm_obs,
 #   age_obs = age_obs
 # )
 # 
 # truth <- list(
-#   N_run       = N_run_true,
-#   N_spawn     = N_spawn_true,
-#   s           = s_true,
-#   log_alpha   = log_alpha,
+#   N_run = N_run_true,
+#   N_spawn = N_spawn_true,
+#   s = s_true,
+#   log_alpha = log_alpha,
 #   beta_scaled = beta_scaled,
-#   sigma_proc  = sigma_proc,
-#   p_age       = p_age
+#   sigma_proc = sigma_proc,
+#   p_age = p_age
 # )
 # 
 # # Inspect how C_t fluctuates naturally from 120 smolts (max possible = 240 parents)
 # print(data.frame(
-#   year    = 1:T_years,
-#   N_run   = N_run_true,
+#   year = 1:T_years,
+#   N_run = N_run_true,
 #   N_spawn = N_spawn_true,
-#   C_obs   = C_obs,
-#   Rc_obs  = Rc_obs,
-#   Rm_obs  = Rm_obs,
-#   R_cm    = R_cm_obs
+#   C_obs = C_obs,
+#   Rc_obs = Rc_obs,
+#   Rm_obs = Rm_obs,
+#   R_cm = R_cm_obs
 # ))
