@@ -3,6 +3,7 @@ library(posterior)
 library(tidyverse)
 library(bayesplot)
 library(patchwork)
+library(viridisLite)
 
 # 1. Dimensions & true biological parameters
 T_years <- 20
@@ -69,10 +70,10 @@ for (t in (max_age + 1):T_years) {
 
 # 3. Simulate sampling & hypergeometric observations
 # Sampling effort per year (adjust to test sparse/missing data)
-C_obs <- sample(500L:1500L, size = T_years, replace = TRUE) # Unique parents inferred from smolts
-Mc_obs <- sample(100L:300L, size = T_years, replace = TRUE) # Genotyped carcasses
-Mm_obs <- sample(100L:300L, size = T_years, replace = TRUE) # Genotyped migrants
-n_aged <- (Mc_obs + Mm_obs) / sample((25:75) / 100, size = T_years, replace = TRUE) # Adults aged per year
+C_obs <- rep(1000L, T_years) # Unique parents inferred from smolts
+Mc_obs <- rep(200L, T_years) # Genotyped carcasses
+Mm_obs <- rep(200L, T_years) # Genotyped migrants
+n_aged <- (Mc_obs + Mm_obs) * 0.5 # Adults aged per year
 
 Rc_obs <- integer(T_years)
 Rm_obs <- integer(T_years)
@@ -109,46 +110,59 @@ for (t in 1:T_years) {
 }
 
 # 4. Optional: Inject Missing Years (-9) to test missing-data logic
-# Example: Year 15 had no smolt sampling (C = -9), Year 12 had no migrant sampling (Mm = -9), Year 10 had nothing, Year 6 had no carcass sampling (Mc = -9)
+# Example: Year 15 had no smolt sampling (C = -9), Year 12 had no migrant sampling (Mm = -9), Year 10 had nothing, Year 9 had no carcass sampling (Mc = -9)
 C_obs[15] <- -9L; Rc_obs[15] <- -9L; Rm_obs[15] <- -9L
 
 Mm_obs[12] <- -9L; Rm_obs[12] <- -9L; R_cm_obs[12] <- -9L
 
 Mc_obs[10] <- -9L; Mm_obs[10] <- -9L; C_obs[10] <- -9L; Rc_obs[10] <- -9L; Rm_obs[10] <- -9L; R_cm_obs[10] <- -9L
 
-Mc_obs[6] <- -9L; Rc_obs[6] <- -9L; R_cm_obs[6] <- -9L
+Mc_obs[9] <- -9L; Rc_obs[9] <- -9L; R_cm_obs[9] <- -9L
 
-age_obs[c(6, 10), ] <- 0L
+age_obs[c(9, 10), ] <- 0L
 
 # 5. Package data list ready for stan
-stan_data <- list(
-  T = T_years,
-  A = A,
-  ages = ages,
-  max_age = max_age,
-  C = C_obs,
-  Mc = Mc_obs,
-  Rc = Rc_obs,
-  Mm = Mm_obs,
-  Rm = Rm_obs,
-  R_cm = R_cm_obs,
-  age_obs = age_obs
-)
+(
+  stan_data <- list(
+    T = T_years,
+    A = A,
+    ages = ages,
+    max_age = max_age,
+    C = C_obs,
+    Mc = Mc_obs,
+    Rc = Rc_obs,
+    Mm = Mm_obs,
+    Rm = Rm_obs,
+    R_cm = R_cm_obs,
+    age_obs = age_obs
+  ))
 
 # Keep ground truth for parameter recovery checks
-truth <- list(
-  N_run = N_run_true,
-  N_spawn = N_spawn_true,
-  s = s_true,
-  log_alpha = log_alpha,
-  beta_scaled = beta_scaled,
-  sigma_proc = sigma_proc,
-  p_age = p_age
-)
-
-str(stan_data)
+(
+  truth <- list(
+    N_run = N_run_true,
+    N_spawn = N_spawn_true,
+    s = s_true,
+    log_alpha = log_alpha,
+    beta_scaled = beta_scaled,
+    sigma_proc = sigma_proc,
+    p_age = p_age
+  ))
 
 #
+data.frame(
+  year = 1:T_years,
+  C = C_obs,
+  Mc = Mc_obs,
+  Mm = Mm_obs,
+  Rc = Rc_obs,
+  Rm = Rm_obs,
+  R_cm = R_cm_obs,
+  N_run = N_run_true,
+  s = round(s_true, 2),
+  N_spawn = N_spawn_true
+)
+
 # 1. Compile & fit the stan model
 mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
 
@@ -172,18 +186,20 @@ scalar_vars <- c(
   "p_age"
 )
 
+(
 scalar_summary <- fit$summary(
   variables = scalar_vars,
   mean, median, sd, ~quantile(.x, probs = c(0.025, 0.975)), rhat, ess_bulk
-)
+))
 
 # Attach ground truth values for quick comparison
+(
 truth_vec <- c(
   truth$log_alpha, truth$beta_scaled, truth$sigma_proc,
   mu_logit_s, sigma_logit_s,
   mu_log_init, sigma_log_init,
   truth$p_age
-)
+))
 
 (
   scalar_recovery <- 
@@ -210,6 +226,9 @@ extract_ts_post <- function(fit_obj, param_name, truth_vals) {
       q975 = `97.5%`)}
 
 df_run <- extract_ts_post(fit, "N_run", truth$N_run)
+
+df_mort <- extract_ts_post(fit, "N_morts", truth$N_run-truth$N_spawn)
+
 df_spawn <- extract_ts_post(fit, "N_spawn", truth$N_spawn)
 
 # Annotate years with missing data (-9) to see how the integrated SSM bridges gaps
@@ -224,13 +243,15 @@ missing_notes <-
       TRUE ~ "Complete Data"))
 
 plot_df <- 
-  bind_rows(df_run, df_spawn) %>%
-  left_join(missing_notes, by = "year") %>%
+  bind_rows(df_run, df_mort, df_spawn) %>%
+  left_join(y = missing_notes, by = "year") %>%
   mutate(
-    parameter = recode(
-      parameter,
-      "N_run" = "Migrating Run Abundance (N_run)",
-      "N_spawn" = "Spawning Abundance (N_spawn)"),
+    parameter = factor(
+      parameter, 
+      levels = c("N_run", "N_morts", "N_spawn"),
+      labels = c("Total Run (N_run)", "Pre-Spawn Mortality (N_morts)", "Escapement (N_spawn)"), 
+      ordered = TRUE
+    ),
     covered_95 = true_value >= q025 & true_value <= q975)
 
 cat(sprintf(
@@ -241,35 +262,39 @@ cat(sprintf(
 ))
 
 # 4. Plot posterior intervals vs. ground truth
-ggplot(plot_df, aes(x = year)) +
-  geom_ribbon(aes(ymin = q025, ymax = q975), fill = "#2b5c8f", alpha = 0.20) +
-  geom_line(aes(y = median), color = "#1d3f63", linewidth = 0.9) +
-  geom_line(aes(y = true_value), color = "#d95f02", linetype = "dashed", linewidth = 0.7) +
-  geom_point(aes(y = true_value, shape = data_status), color = "#d95f02", size = 2.8, stroke = 1, fill = "white") +
-  facet_wrap(~ parameter, ncol = 1) +
-  scale_shape_manual(
-    values = c(
-      "Complete Data" = 21,
-      "No Smolts" = 22,
-      "No Carcasses" = 24,
-      "No Migrants" = 25,
-      "No Data" = 23)) +
-  scale_x_continuous(n.breaks = 20) +
-  labs(
-    title = "CKMR State-Space Model: Parameter Recovery",
-    subtitle = "Blue line & ribbons = Posterior median and 95% CIs | Orange = True simulated abundance",
-    # x = Calendar~Year~'('*italic(t)*')',
-    x = "Calendar Year (t)",
-    y = "Escapement (N)",
-    shape = "Observation Coverage") +
-  theme_minimal() +
-  theme(
-    legend.position = "bottom",
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor.x = element_blank(),
-    strip.text = element_text(face = "bold"))
+plot_post_vs_true <- function(plot_df) {
+  ggplot(plot_df, aes(x = year)) +
+    geom_ribbon(aes(ymin = q025, ymax = q975), fill = "#FDE725FF") +
+    geom_line(aes(y = median), color = "white", linewidth = 0.9) +
+    geom_line(aes(y = true_value), color = "#440154FF", linewidth = 0.7) +
+    geom_point(aes(y = true_value, shape = data_status), color = "#440154FF", size = 2.8, stroke = 1, fill = "white") +
+    facet_wrap(vars(parameter), ncol = 1, scales = "free_y") +
+    scale_shape_manual(
+      values = c(
+        "Complete Data" = 21,
+        "No Smolts" = 22,
+        "No Carcasses" = 24,
+        "No Migrants" = 25,
+        "No Data" = 23)) +
+    scale_x_continuous(n.breaks = 20) +
+    labs(
+      title = "CKMR State-Space Model: Parameter Recovery",
+      subtitle = "White line & yellow ribbons: posterior median and 95% CIs; Purple = True simulated abundance",
+      x = "Calendar Year (t)",
+      y = "Count",
+      shape = "Observations:") +
+    theme_minimal() +
+    theme(
+      legend.position = "bottom",
+      panel.grid.major.x = element_blank(),
+      panel.grid.minor.x = element_blank(),
+      strip.text = element_text(face = "bold"))
+}
 
-#
+plot_post_vs_true(plot_df)
+
+color_scheme_set("viridis")
+
 # Helper function to run PPCs for a single recapture stream
 run_ppc_stream <- function(y_obs, rep_var_name, stream_title, fit_obj) {
   # 1. Filter out missing years (-9)
@@ -293,7 +318,7 @@ run_ppc_stream <- function(y_obs, rep_var_name, stream_title, fit_obj) {
       y = "Recapture / Match Count") +
     scale_x_continuous(breaks = valid_idx) +
     theme_minimal(base_size = 11) +
-    theme(panel.grid.minor = element_blank())
+    theme(panel.grid.minor = element_blank(), legend.position = "bottom")
   
   # 4. Total recaptures test statistic (checks overall bias & overdispersion)
   p_stat <- ppc_stat(
@@ -301,10 +326,11 @@ run_ppc_stream <- function(y_obs, rep_var_name, stream_title, fit_obj) {
     yrep = yrep_mat,
     stat = "sum") +
     labs(
-      title = paste0(stream_title, ": Total Matches"),
+      title = "Total Matches",
       subtitle = "T(y) = sum across valid years",
       x = "Cumulative Matches") +
-    theme_minimal(base_size = 11)
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "bottom")
   
   # Combine side-by-side
   p_intervals + p_stat + plot_layout(widths = c(2.2, 1))
@@ -312,39 +338,56 @@ run_ppc_stream <- function(y_obs, rep_var_name, stream_title, fit_obj) {
 
 # Generate PPC panels for all three streams
 ppc_rc <- run_ppc_stream(stan_data$Rc, "Rc_rep", "Carcass CKMR (Rc)", fit)
+
 ppc_rm <- run_ppc_stream(stan_data$Rm, "Rm_rep", "Migrating CKMR (Rm)", fit)
+
 ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_cm)", fit)
 
 # Stack all three rows into a single diagnostic figure
-(ppc_rc / ppc_rm / ppc_rcm) +
+ppc_rc / ppc_rm / ppc_rcm +
+  plot_layout(guides = "collect", axes = "collect", axis_titles = "collect") +
   plot_annotation(
     title = "CKMR-SSM Posterior Predictive Checks (Observed vs. Replicated Matches)",
-    theme = theme(plot.title = element_text(face = "bold", size = 14)))
+    theme = theme(plot.title = element_text(face = "bold", size = 14), legend.position = "bottom"))
 
+# Simulation 2: Individual-Based Model / Pedigree Simulation (Misspecification Stress-Test)
+# This is a mechanistic, agent-based operating model that simulates individual adult life histories, sex ratios, Dirichlet-multinomial reproductive skew (`alpha_fec`), sex-biased pre-spawn survival (`fem_surv_offset`), and capture across sampling events. It is designed to violate some assumptions of our model (e.g., no sex) so we can get some sense if estimates are robust in real-world settings.    
 
 #
 # 1. Dimensions & true biological parameters
-# T_years <- 20
-# ages <- c(2L, 3L, 4L, 5L)
-# A <- length(ages)
-# max_age <- max(ages)
+T_years
+
+ages
+
+A
+
+max_age
 
 # Ricker & process parameters
-# log_alpha <- 1.5
-# beta_scaled <- 0.45
-# sigma_proc <- 0.15
+log_alpha
+
+beta_scaled
+
+sigma_proc
 
 # Initial run size & pre-spawn survival
-# mu_log_init <- 8
-# sigma_log_init <- 0.25
-# mu_logit_s <- 2
-# sigma_logit_s <- 0.3
-# p_age <- c(0.10, 0.40, 0.45, 0.05)
+mu_log_init
+
+sigma_log_init
+
+mu_logit_s
+
+sigma_logit_s
+
+p_age
 
 # 2. Individual-level realism & sampling controls
 n_smolts_sampled <- 1000L # Smolts genotyped per year (i.e., drives endogenous C_t)
+
 Mm_target <- 200L # Target migrants sampled per year
+
 Mc_target <- 200L # Target carcasses sampled per year
+
 n_aged_target <- 200L # Target adults aged per year
 
 # Reproductive skew (Dirichlet concentration parameter alpha_fec):
@@ -358,20 +401,30 @@ fem_surv_offset <- 0.0
 
 # 3. Initialize Storage
 N_run_true <- integer(T_years)
+
 N_spawn_true <- integer(T_years)
+
 s_true <- numeric(T_years)
+
 log_R_exp <- numeric(T_years)
 
 C_obs <- integer(T_years)
+
 Mc_obs <- integer(T_years)
+
 Rc_obs <- integer(T_years)
+
 Mm_obs <- integer(T_years)
+
 Rm_obs <- integer(T_years)
+
 R_cm_obs <- integer(T_years)
+
 age_obs <- matrix(0L, nrow = T_years, ncol = A)
 
 # Store full individual tables if you want to inspect pedigrees later
 adult_pedigree <- vector("list", T_years)
+
 smolt_pedigree <- vector("list", T_years)
 
 # 4. Simulate year-by-year individual dynamics & sampling
@@ -475,44 +528,48 @@ Mm_obs[12] <- -9L; Rm_obs[12] <- -9L; R_cm_obs[12] <- -9L
 
 Mc_obs[10] <- -9L; Mm_obs[10] <- -9L; C_obs[10] <- -9L; Rc_obs[10] <- -9L; Rm_obs[10] <- -9L; R_cm_obs[10] <- -9L
 
-Mc_obs[6] <- -9L; Rc_obs[6] <- -9L; R_cm_obs[6] <- -9L
+Mc_obs[9] <- -9L; Rc_obs[9] <- -9L; R_cm_obs[9] <- -9L
 
-age_obs[c(6, 10), ] <- 0L
+age_obs[c(9, 10), ] <- 0L
 
 # 6. Package data for cmdstanr
-stan_data <- list(
-  T = T_years,
-  A = A,
-  ages = ages,
-  max_age = max_age,
-  C = C_obs,
-  Mc = Mc_obs,
-  Rc = Rc_obs,
-  Mm = Mm_obs,
-  Rm = Rm_obs,
-  R_cm = R_cm_obs,
-  age_obs = age_obs
-)
-
-truth <- list(
-  N_run = N_run_true,
-  N_spawn = N_spawn_true,
-  s = s_true,
-  log_alpha = log_alpha,
-  beta_scaled = beta_scaled,
-  sigma_proc = sigma_proc,
-  p_age = p_age
-)
+(
+  stan_data <- list(
+    T = T_years,
+    A = A,
+    ages = ages,
+    max_age = max_age,
+    C = C_obs,
+    Mc = Mc_obs,
+    Rc = Rc_obs,
+    Mm = Mm_obs,
+    Rm = Rm_obs,
+    R_cm = R_cm_obs,
+    age_obs = age_obs
+  ))
+(
+  truth <- list(
+    N_run = N_run_true,
+    N_spawn = N_spawn_true,
+    s = s_true,
+    log_alpha = log_alpha,
+    beta_scaled = beta_scaled,
+    sigma_proc = sigma_proc,
+    p_age = p_age
+  ))
 
 # Inspect how C_t fluctuates
 data.frame(
   year = 1:T_years,
+  C = C_obs,
+  Mc = Mc_obs,
+  Mm = Mm_obs,
+  Rc = Rc_obs,
+  Rm = Rm_obs,
+  R_cm = R_cm_obs,
   N_run = N_run_true,
-  N_spawn = N_spawn_true,
-  C_obs = C_obs,
-  Rc_obs = Rc_obs,
-  Rm_obs = Rm_obs,
-  R_cm = R_cm_obs
+  s = round(s_true, 2),
+  N_spawn = N_spawn_true
 )
 
 fit <- mod$sample(
@@ -534,12 +591,13 @@ scalar_summary <- fit$summary(
 )
 
 # Attach ground truth values for quick comparison
-truth_vec <- c(
-  truth$log_alpha, truth$beta_scaled, truth$sigma_proc,
-  mu_logit_s, sigma_logit_s,
-  mu_log_init, sigma_log_init,
-  truth$p_age
-)
+(
+  truth_vec <- c(
+    truth$log_alpha, truth$beta_scaled, truth$sigma_proc,
+    mu_logit_s, sigma_logit_s,
+    mu_log_init, sigma_log_init,
+    truth$p_age
+  ))
 
 (
   scalar_recovery <- 
@@ -550,19 +608,23 @@ truth_vec <- c(
     select(variable, true_value, median, `2.5%`, `97.5%`, covered_95, rhat, ess_bulk)
 )
 
-
 # 3. Extract time-series posteriors (N_run & N_spawn)
 df_run <- extract_ts_post(fit, "N_run", truth$N_run)
+
+df_mort <- extract_ts_post(fit, "N_morts", truth$N_run-truth$N_spawn)
+
 df_spawn <- extract_ts_post(fit, "N_spawn", truth$N_spawn)
 
 plot_df <- 
-  bind_rows(df_run, df_spawn) %>%
-  left_join(missing_notes, by = "year") %>%
+  bind_rows(df_run, df_mort, df_spawn) %>%
+  left_join(y = missing_notes, by = "year") %>%
   mutate(
-    parameter = recode(
-      parameter,
-      "N_run" = "Migrating Run Abundance (N_run)",
-      "N_spawn" = "Spawning Abundance (N_spawn)"),
+    parameter = factor(
+      parameter, 
+      levels = c("N_run", "N_morts", "N_spawn"),
+      labels = c("Total Run (N_run)", "Pre-Spawn Mortality (N_morts)", "Escapement (N_spawn)"), 
+      ordered = TRUE
+    ),
     covered_95 = true_value >= q025 & true_value <= q975)
 
 cat(sprintf(
@@ -572,48 +634,30 @@ cat(sprintf(
   nrow(plot_df)
 ))
 
-# 4. Plot posterior intervals vs. ground truth
-ggplot(plot_df, aes(x = year)) +
-  geom_ribbon(aes(ymin = q025, ymax = q975), fill = "#2b5c8f", alpha = 0.20) +
-  geom_line(aes(y = median), color = "#1d3f63", linewidth = 0.9) +
-  geom_line(aes(y = true_value), color = "#d95f02", linetype = "dashed", linewidth = 0.7) +
-  geom_point(aes(y = true_value, shape = data_status), color = "#d95f02", size = 2.8, stroke = 1, fill = "white") +
-  facet_wrap(~ parameter, ncol = 1) +
-  scale_shape_manual(
-    values = c(
-      "Complete Data" = 21,
-      "No Smolts" = 22,
-      "No Carcasses" = 24,
-      "No Migrants" = 25,
-      "No Data" = 23)) +
-  scale_x_continuous(n.breaks = 20) +
-  labs(
-    title = "CKMR State-Space Model: Parameter Recovery",
-    subtitle = "Blue line & ribbons = Posterior median and 95% CIs | Orange = True simulated abundance",
-    x = "Calendar Year (t)",
-    y = "Escapement (N)",
-    shape = "Observation Coverage") +
-  theme_minimal() +
-  theme(
-    legend.position = "bottom",
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor.x = element_blank(),
-    strip.text = element_text(face = "bold"))
 
+cat(sprintf(
+  "\n95%% Credible Interval Coverage: %.1f%% (%d / %d state estimates)\n",
+  mean(plot_df$covered_95) * 100,
+  sum(plot_df$covered_95),
+  nrow(plot_df)
+))
+
+# 4. Plot posterior intervals vs. ground truth
+plot_post_vs_true(plot_df)
 
 # Generate PPC panels for all three streams
 ppc_rc <- run_ppc_stream(stan_data$Rc, "Rc_rep", "Carcass CKMR (Rc)", fit)
+
 ppc_rm <- run_ppc_stream(stan_data$Rm, "Rm_rep", "Migrating CKMR (Rm)", fit)
+
 ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_cm)", fit)
 
 # Stack all three rows into a single diagnostic figure
-(ppc_rc / ppc_rm / ppc_rcm) +
+ppc_rc / ppc_rm / ppc_rcm +
+  plot_layout(guides = "collect", axes = "collect", axis_titles = "collect") +
   plot_annotation(
     title = "CKMR-SSM Posterior Predictive Checks (Observed vs. Replicated Matches)",
-    theme = theme(plot.title = element_text(face = "bold", size = 14))
-  )
-
-
+    theme = theme(plot.title = element_text(face = "bold", size = 14), legend.position = "bottom"))
 
 
 # #

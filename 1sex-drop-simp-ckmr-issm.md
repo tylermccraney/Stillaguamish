@@ -187,11 +187,15 @@ model {
 
 generated quantities {
   vector[T] log_lik;
+  vector[T] N_morts;          // Total pre-spawn mortalities per year
   array[T] int Rc_rep;
   array[T] int Rm_rep;
   array[T] int Rcm_rep;
 
   for (t in 1:T) {
+    // Direct posterior draw of pre-spawn mortalities
+    N_morts[t] = N_run[t] - N_spawn[t];
+
     log_lik[t] = 0;
 
     if (C[t] > 0 && Rc[t] >= 0 && Mc[t] > 0) {
@@ -389,17 +393,17 @@ stan_data <- list(
     ## [20] 200
     ## 
     ## $Rc
-    ##  [1] 72 76 86 60 73 -9 65 70 69 -9 57 62 85 51 -9 65 62 72 62 56
+    ##  [1] 79 61 82 69 66 -9 60 58 58 -9 52 90 63 60 -9 81 83 67 74 72
     ## 
     ## $Mm
     ##  [1] 200 200 200 200 200 200 200 200 200  -9 200  -9 200 200 200 200 200 200 200
     ## [20] 200
     ## 
     ## $Rm
-    ##  [1] 71 72 82 61 75 42 48 52 62 -9 30 -9 72 55 -9 50 51 64 51 52
+    ##  [1] 70 46 77 61 66 52 46 43 37 -9 66 -9 55 55 -9 68 63 67 68 59
     ## 
     ## $R_cm
-    ##  [1]  9  9 17  9 22 -9  8 12 13 -9  6 -9 13 13  8  8 11  7 10  8
+    ##  [1] 14 11 19  9 11 -9 13  9 10 -9 13 -9 12 11 10 13 11 12 15 11
     ## 
     ## $age_obs
     ##       [,1] [,2] [,3] [,4]
@@ -409,20 +413,20 @@ stan_data <- list(
     ##  [4,]    0    0    0    0
     ##  [5,]    0    0    0    0
     ##  [6,]    0    0    0    0
-    ##  [7,]   16   73  101   10
-    ##  [8,]   16   90   83   11
-    ##  [9,]   21   74   96    9
+    ##  [7,]   16   83   91   10
+    ##  [8,]   22   88   84    6
+    ##  [9,]   14   90   86   10
     ## [10,]    0    0    0    0
-    ## [11,]   15   90   86    9
-    ## [12,]   24   73   96    7
-    ## [13,]   19   85   87    9
-    ## [14,]   23   77   92    8
-    ## [15,]   22   88   79   11
-    ## [16,]   16   87   89    8
-    ## [17,]   19   75   96   10
-    ## [18,]   19   76   94   11
-    ## [19,]   22   76   94    8
-    ## [20,]   28   72   90   10
+    ## [11,]   24   81   88    7
+    ## [12,]   18   74   93   15
+    ## [13,]   20   81   87   12
+    ## [14,]   20   79   88   13
+    ## [15,]   20   88   85    7
+    ## [16,]   11   84  101    4
+    ## [17,]   13   94   79   14
+    ## [18,]   24   73   92   11
+    ## [19,]   28   92   72    8
+    ## [20,]   23   91   80    6
 
 ``` r
 # Keep ground truth for parameter recovery checks
@@ -439,17 +443,17 @@ truth <- list(
 ```
 
     ## $N_run
-    ##  [1] 3031 2972 2453 3719 2843 3869 4011 3582 3328 3324 4078 3241 3030 3262 3980
-    ## [16] 3956 3904 3549 3459 4035
+    ##  [1] 2880 3547 2547 3111 3603 4216 4076 3716 3795 3522 3208 2760 3695 3919 4555
+    ## [16] 3340 2935 3257 2949 3337
     ## 
     ## $N_spawn
-    ##  [1] 2591 2512 2198 3306 2547 3456 3667 3072 2745 3036 3654 2780 2607 2976 3366
-    ## [16] 3053 3518 3144 3138 3519
+    ##  [1] 2584 3088 2284 2719 3226 3891 3607 3301 3392 3085 2815 2450 3413 3334 4009
+    ## [16] 2924 2509 3042 2446 3038
     ## 
     ## $s
-    ##  [1] 0.8548564 0.8453289 0.8960129 0.8888409 0.8957633 0.8933467 0.9141700
-    ##  [8] 0.8575337 0.8248100 0.9133524 0.8960556 0.8577539 0.8603238 0.9124346
-    ## [15] 0.8456054 0.7717162 0.9011806 0.8860126 0.9071274 0.8721591
+    ##  [1] 0.8970602 0.8705625 0.8966181 0.8740917 0.8954978 0.9229701 0.8849690
+    ##  [8] 0.8883573 0.8937327 0.8759420 0.8775593 0.8878244 0.9236709 0.8506321
+    ## [15] 0.8800445 0.8754860 0.8547972 0.9339025 0.8294300 0.9104605
     ## 
     ## $log_alpha
     ## [1] 1.5
@@ -488,98 +492,98 @@ fit <- mod$sample(
 
     ## Chain 4 Iteration:    1 / 2000 [  0%]  (Warmup)
 
+    ## Chain 4 Iteration:  100 / 2000 [  5%]  (Warmup) 
+    ## Chain 2 Iteration:  100 / 2000 [  5%]  (Warmup) 
+    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
+    ## Chain 4 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 3 Iteration:  100 / 2000 [  5%]  (Warmup) 
     ## Chain 1 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 2 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 4 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 1 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 3 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
     ## Chain 2 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 4 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 4 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 2 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 3 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 4 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup) 
+    ## Chain 4 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 2 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 3 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 3 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 1 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 4 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 1 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 4 Iteration:  500 / 2000 [ 25%]  (Warmup) 
     ## Chain 2 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 3 Iteration:  400 / 2000 [ 20%]  (Warmup) 
     ## Chain 4 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
     ## Chain 2 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
     ## Chain 4 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 3 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
     ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 4 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 4 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
     ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 3 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 4 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 3 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 4 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 2 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 3 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 1 Iteration:  800 / 2000 [ 40%]  (Warmup) 
     ## Chain 4 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 4 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 2 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 2 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 3 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
     ## Chain 2 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 4 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 3 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
     ## Chain 2 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 1 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 3 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 4 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 4 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
     ## Chain 2 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 1 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 3 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 4 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
+    ## Chain 4 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 1 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 2 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 1 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 4 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
     ## Chain 1 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 3 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 3 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
     ## Chain 4 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 1 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
-    ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 3 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 4 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 3 finished in 3.8 seconds.
     ## Chain 1 Iteration: 2000 / 2000 [100%]  (Sampling) 
     ## Chain 2 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 1 finished in 3.9 seconds.
-    ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
+    ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 4 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 1 finished in 3.5 seconds.
     ## Chain 2 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
-    ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 3 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 2 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 2 finished in 4.3 seconds.
+    ## Chain 3 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
+    ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 2 finished in 3.9 seconds.
+    ## Chain 3 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 4 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 4 finished in 4.4 seconds.
+    ## Chain 4 finished in 4.1 seconds.
+    ## Chain 3 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 3 finished in 4.2 seconds.
     ## 
     ## All 4 chains finished successfully.
-    ## Mean chain execution time: 4.1 seconds.
-    ## Total execution time: 4.5 seconds.
+    ## Mean chain execution time: 3.9 seconds.
+    ## Total execution time: 4.3 seconds.
 
 ``` r
 # Check sampler diagnostics (divergences, treedepth, E-BFMI)
@@ -590,7 +594,7 @@ fit$cmdstan_diagnose()
     ## Treedepth satisfactory for all transitions.
     ## 
     ## Checking sampler transitions for divergences.
-    ## 1 of 4000 (0.03%) transitions ended with a divergence.
+    ## 2 of 4000 (0.05%) transitions ended with a divergence.
     ## These divergent transitions indicate that HMC is not fully able to explore the posterior distribution.
     ## Try increasing adapt delta closer to 1.
     ## If this doesn't remove all divergences, try to reparameterize the model.
@@ -638,17 +642,17 @@ truth_vec <- c(
     ## # A tibble: 11 × 8
     ##    variable       true_value median  `2.5%` `97.5%` covered_95  rhat ess_bulk
     ##    <chr>               <dbl>  <dbl>   <dbl>   <dbl> <lgl>      <dbl>    <dbl>
-    ##  1 log_alpha            1.5  1.60   1.25     1.98   TRUE        1.00    2083.
-    ##  2 beta_scaled          0.45 0.453  0.343    0.576  TRUE        1.00    2023.
-    ##  3 sigma_proc           0.15 0.124  0.0686   0.205  TRUE        1.00    1988.
-    ##  4 mu_logit_s           2    1.99   1.52     2.74   TRUE        1.00    2632.
-    ##  5 sigma_logit_s        0.3  0.185  0.00797  0.757  TRUE        1.00    1347.
-    ##  6 mu_log_init          8    8.00   7.82     8.19   TRUE        1.00    2954.
-    ##  7 sigma_log_init       0.25 0.137  0.0451   0.413  TRUE        1.01    1785.
-    ##  8 p_age[1]             0.1  0.101  0.0896   0.113  TRUE        1.00    4482.
-    ##  9 p_age[2]             0.4  0.401  0.383    0.420  TRUE        1.00    8556.
-    ## 10 p_age[3]             0.45 0.452  0.433    0.471  TRUE        1.00    7921.
-    ## 11 p_age[4]             0.05 0.0464 0.0386   0.0551 TRUE        1.00    7003.
+    ##  1 log_alpha            1.5  1.66   1.29     2.05   TRUE       1.00     1689.
+    ##  2 beta_scaled          0.45 0.492  0.375    0.624  TRUE       1.00     1662.
+    ##  3 sigma_proc           0.15 0.136  0.0696   0.232  TRUE       1.00     1834.
+    ##  4 mu_logit_s           2    2.02   1.54     2.80   TRUE       1.000    3071.
+    ##  5 sigma_logit_s        0.3  0.182  0.00870  0.760  TRUE       1.00     1593.
+    ##  6 mu_log_init          8    8.06   7.87     8.27   TRUE       1.00     3474.
+    ##  7 sigma_log_init       0.25 0.161  0.0637   0.486  TRUE       1.00     2574.
+    ##  8 p_age[1]             0.1  0.0966 0.0857   0.108  TRUE       1.000    5532.
+    ##  9 p_age[2]             0.4  0.422  0.402    0.441  FALSE      1.000    6598.
+    ## 10 p_age[3]             0.45 0.433  0.414    0.453  TRUE       1.00     7341.
+    ## 11 p_age[4]             0.05 0.0475 0.0399   0.0563 TRUE       1.00     8169.
 
 ``` r
 # 3. Extract time-series posteriors (N_run & N_spawn)
@@ -698,7 +702,7 @@ cat(sprintf(
 ```
 
     ## 
-    ## 95% Credible Interval Coverage: 95.0% (38 / 40 state estimates)
+    ## 95% Credible Interval Coverage: 92.5% (37 / 40 state estimates)
 
 ``` r
 # 4. Plot posterior intervals vs. ground truth
@@ -993,27 +997,27 @@ stan_data <- list(
     ## [1] 5
     ## 
     ## $C
-    ##  [1] 1131 1300 1064 1090  769 1265 1257 1234 1219   -9 1236 1321 1215 1258   -9
-    ## [16] 1164 1282 1183 1455 1193
+    ##  [1] 1177 1262 1010 1070 1185 1331 1390 1272 1254   -9 1449 1328 1287 1282   -9
+    ## [16] 1361 1262 1316 1111 1253
     ## 
     ## $Mc
     ##  [1] 200 200 200 200 200  -9 200 200 200  -9 200 200 200 200 200 200 200 200 200
     ## [20] 200
     ## 
     ## $Rc
-    ##  [1]  99  82 112 117 137  -9  94  83  92  -9  94  80  89  87  -9  88  72  98  67
-    ## [20]  90
+    ##  [1] 107  94 119 119 101  -9  70  98  92  -9  64  85  73  89  -9  77  76  78 110
+    ## [20]  92
     ## 
     ## $Mm
     ##  [1] 200 200 200 200 200 200 200 200 200  -9 200  -9 200 200 200 200 200 200 200
     ## [20] 200
     ## 
     ## $Rm
-    ##  [1]  79  71  80  97 129  81  69  66  60  -9  89  -9  74  78  -9  86  81  92  58
-    ## [20]  89
+    ##  [1]  82  80 112  97  83  62  63  77  69  -9  64  -9  79  70  -9  58  66  85  77
+    ## [20]  75
     ## 
     ## $R_cm
-    ##  [1]  9 11 13 21 33 -9 11 11 11 -9 13 -9  9 14 11  9 11 10  8 13
+    ##  [1] 15 10 24 22 15 -9  9 13  9 -9  6 -9 11 10  9  7  6 11 20  9
     ## 
     ## $age_obs
     ##       [,1] [,2] [,3] [,4]
@@ -1023,20 +1027,20 @@ stan_data <- list(
     ##  [4,]    0    0    0    0
     ##  [5,]    0    0    0    0
     ##  [6,]    0    0    0    0
-    ##  [7,]   15   89   91    5
-    ##  [8,]   22   71   97   10
-    ##  [9,]   15   93   81   11
+    ##  [7,]   20   79   94    7
+    ##  [8,]   17   76   99    8
+    ##  [9,]   19   72   99   10
     ## [10,]    0    0    0    0
-    ## [11,]   19   88   81   12
-    ## [12,]   20   95   75   10
-    ## [13,]   23   70   96   11
-    ## [14,]   24   89   77   10
-    ## [15,]   22   73   88   17
-    ## [16,]   21   78   92    9
-    ## [17,]   21   72   94   13
-    ## [18,]   20   88   80   12
-    ## [19,]   19   99   79    3
-    ## [20,]   24   85   81   10
+    ## [11,]   24   87   81    8
+    ## [12,]   19   79   95    7
+    ## [13,]   19   85   85   11
+    ## [14,]   22   52  107   19
+    ## [15,]   28   76   85   11
+    ## [16,]   30   79   80   11
+    ## [17,]   24   83   82   11
+    ## [18,]   21   90   73   16
+    ## [19,]   18   70  103    9
+    ## [20,]   21   84   83   12
 
 ``` r
 (
@@ -1052,17 +1056,17 @@ truth <- list(
 ```
 
     ## $N_run
-    ##  [1] 2569 3540 2470 2265 1233 3572 3601 3260 3242 4384 2977 3589 3094 3343 2600
-    ## [16] 2768 3509 2765 5053 2762
+    ##  [1] 2912 3271 2071 2279 2847 3913 4592 3262 3235 3003 4519 3843 3725 3460 3458
+    ## [16] 4622 3572 3414 2671 3211
     ## 
     ## $N_spawn
-    ##  [1] 2364 3146 2002 1997 1093 3145 3121 2753 2688 3909 2697 3365 2680 2995 2378
-    ## [16] 2415 3031 2413 4503 2520
+    ##  [1] 2397 2867 1743 1955 2510 3297 3997 2863 2948 2692 4175 3383 3147 3033 3069
+    ## [16] 3828 3026 3158 2212 2880
     ## 
     ## $s
-    ##  [1] 0.9202024 0.8887006 0.8105263 0.8816777 0.8864558 0.8804591 0.8667037
-    ##  [8] 0.8444785 0.8291178 0.8916515 0.9059456 0.9375871 0.8661926 0.8959019
-    ## [15] 0.9146154 0.8724711 0.8637789 0.8726944 0.8911538 0.9123823
+    ##  [1] 0.8231456 0.8764904 0.8416224 0.8578324 0.8816298 0.8425760 0.8704268
+    ##  [8] 0.8776824 0.9112828 0.8964369 0.9238770 0.8803018 0.8448322 0.8765896
+    ## [15] 0.8875072 0.8282129 0.8471445 0.9250146 0.8281542 0.8969168
     ## 
     ## $log_alpha
     ## [1] 1.5
@@ -1090,26 +1094,26 @@ data.frame(
 ```
 
     ##    year N_run N_spawn C_obs Rc_obs Rm_obs R_cm
-    ## 1     1  2569    2364  1131     99     79    9
-    ## 2     2  3540    3146  1300     82     71   11
-    ## 3     3  2470    2002  1064    112     80   13
-    ## 4     4  2265    1997  1090    117     97   21
-    ## 5     5  1233    1093   769    137    129   33
-    ## 6     6  3572    3145  1265     -9     81   -9
-    ## 7     7  3601    3121  1257     94     69   11
-    ## 8     8  3260    2753  1234     83     66   11
-    ## 9     9  3242    2688  1219     92     60   11
-    ## 10   10  4384    3909    -9     -9     -9   -9
-    ## 11   11  2977    2697  1236     94     89   13
-    ## 12   12  3589    3365  1321     80     -9   -9
-    ## 13   13  3094    2680  1215     89     74    9
-    ## 14   14  3343    2995  1258     87     78   14
-    ## 15   15  2600    2378    -9     -9     -9   11
-    ## 16   16  2768    2415  1164     88     86    9
-    ## 17   17  3509    3031  1282     72     81   11
-    ## 18   18  2765    2413  1183     98     92   10
-    ## 19   19  5053    4503  1455     67     58    8
-    ## 20   20  2762    2520  1193     90     89   13
+    ## 1     1  2912    2397  1177    107     82   15
+    ## 2     2  3271    2867  1262     94     80   10
+    ## 3     3  2071    1743  1010    119    112   24
+    ## 4     4  2279    1955  1070    119     97   22
+    ## 5     5  2847    2510  1185    101     83   15
+    ## 6     6  3913    3297  1331     -9     62   -9
+    ## 7     7  4592    3997  1390     70     63    9
+    ## 8     8  3262    2863  1272     98     77   13
+    ## 9     9  3235    2948  1254     92     69    9
+    ## 10   10  3003    2692    -9     -9     -9   -9
+    ## 11   11  4519    4175  1449     64     64    6
+    ## 12   12  3843    3383  1328     85     -9   -9
+    ## 13   13  3725    3147  1287     73     79   11
+    ## 14   14  3460    3033  1282     89     70   10
+    ## 15   15  3458    3069    -9     -9     -9    9
+    ## 16   16  4622    3828  1361     77     58    7
+    ## 17   17  3572    3026  1262     76     66    6
+    ## 18   18  3414    3158  1316     78     85   11
+    ## 19   19  2671    2212  1111    110     77   20
+    ## 20   20  3211    2880  1253     92     75    9
 
 ``` r
 fit <- mod$sample(
@@ -1132,98 +1136,98 @@ fit <- mod$sample(
 
     ## Chain 4 Iteration:    1 / 2000 [  0%]  (Warmup)
 
-    ## Chain 3 Iteration:  100 / 2000 [  5%]  (Warmup) 
     ## Chain 1 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup) 
+    ## Chain 3 Iteration:  100 / 2000 [  5%]  (Warmup) 
     ## Chain 4 Iteration:  100 / 2000 [  5%]  (Warmup) 
-    ## Chain 1 Iteration:  300 / 2000 [ 15%]  (Warmup) 
-    ## Chain 2 Iteration:  100 / 2000 [  5%]  (Warmup) 
+    ## Chain 1 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 3 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 4 Iteration:  200 / 2000 [ 10%]  (Warmup) 
-    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
-    ## Chain 2 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 1 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 3 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 1 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 2 Iteration:  100 / 2000 [  5%]  (Warmup) 
     ## Chain 3 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
     ## Chain 4 Iteration:  300 / 2000 [ 15%]  (Warmup) 
+    ## Chain 1 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 3 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 4 Iteration:  400 / 2000 [ 20%]  (Warmup) 
     ## Chain 1 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 2 Iteration:  400 / 2000 [ 20%]  (Warmup) 
-    ## Chain 3 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 2 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 2 Iteration:  200 / 2000 [ 10%]  (Warmup) 
     ## Chain 3 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 4 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 1 Iteration:  700 / 2000 [ 35%]  (Warmup) 
     ## Chain 1 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
+    ## Chain 2 Iteration:  300 / 2000 [ 15%]  (Warmup) 
     ## Chain 3 Iteration:  800 / 2000 [ 40%]  (Warmup) 
     ## Chain 4 Iteration:  600 / 2000 [ 30%]  (Warmup) 
-    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 2 Iteration:  700 / 2000 [ 35%]  (Warmup) 
-    ## Chain 3 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 4 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 1 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 2 Iteration:  400 / 2000 [ 20%]  (Warmup) 
+    ## Chain 3 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 4 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 3 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 4 Iteration:  900 / 2000 [ 45%]  (Warmup) 
     ## Chain 1 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 1 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 2 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 3 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 4 Iteration:  800 / 2000 [ 40%]  (Warmup) 
-    ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 2 Iteration:  500 / 2000 [ 25%]  (Warmup) 
+    ## Chain 2 Iteration:  600 / 2000 [ 30%]  (Warmup) 
     ## Chain 3 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
-    ## Chain 4 Iteration:  900 / 2000 [ 45%]  (Warmup) 
-    ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
-    ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
     ## Chain 4 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
     ## Chain 4 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
-    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 1 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 2 Iteration:  700 / 2000 [ 35%]  (Warmup) 
+    ## Chain 3 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
     ## Chain 4 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
+    ## Chain 1 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
+    ## Chain 2 Iteration:  800 / 2000 [ 40%]  (Warmup) 
+    ## Chain 1 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 2 Iteration:  900 / 2000 [ 45%]  (Warmup) 
+    ## Chain 3 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
     ## Chain 1 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 2 Iteration: 1000 / 2000 [ 50%]  (Warmup) 
+    ## Chain 2 Iteration: 1001 / 2000 [ 50%]  (Sampling) 
+    ## Chain 3 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 4 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
     ## Chain 2 Iteration: 1100 / 2000 [ 55%]  (Sampling) 
     ## Chain 3 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 4 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 1 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
+    ## Chain 4 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
     ## Chain 1 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 2 Iteration: 1200 / 2000 [ 60%]  (Sampling) 
-    ## Chain 3 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 4 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 1 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 3 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 4 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
-    ## Chain 2 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
-    ## Chain 3 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 3 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
     ## Chain 4 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 1 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 3 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 1 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 2 Iteration: 1300 / 2000 [ 65%]  (Sampling) 
+    ## Chain 3 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
     ## Chain 4 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 3 finished in 2.7 seconds.
-    ## Chain 1 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 1 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 2 Iteration: 1400 / 2000 [ 70%]  (Sampling) 
+    ## Chain 3 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 4 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
-    ## Chain 1 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
-    ## Chain 1 finished in 2.9 seconds.
+    ## Chain 1 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 2 Iteration: 1500 / 2000 [ 75%]  (Sampling) 
-    ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 3 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 4 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
+    ## Chain 1 Iteration: 2000 / 2000 [100%]  (Sampling) 
     ## Chain 2 Iteration: 1600 / 2000 [ 80%]  (Sampling) 
-    ## Chain 4 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 4 finished in 3.2 seconds.
+    ## Chain 3 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 4 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
+    ## Chain 1 finished in 2.5 seconds.
+    ## Chain 3 finished in 2.5 seconds.
     ## Chain 2 Iteration: 1700 / 2000 [ 85%]  (Sampling) 
+    ## Chain 4 Iteration: 2000 / 2000 [100%]  (Sampling) 
+    ## Chain 4 finished in 2.6 seconds.
     ## Chain 2 Iteration: 1800 / 2000 [ 90%]  (Sampling) 
     ## Chain 2 Iteration: 1900 / 2000 [ 95%]  (Sampling) 
     ## Chain 2 Iteration: 2000 / 2000 [100%]  (Sampling) 
-    ## Chain 2 finished in 4.0 seconds.
+    ## Chain 2 finished in 2.9 seconds.
     ## 
     ## All 4 chains finished successfully.
-    ## Mean chain execution time: 3.2 seconds.
-    ## Total execution time: 4.1 seconds.
+    ## Mean chain execution time: 2.6 seconds.
+    ## Total execution time: 3.0 seconds.
 
 ``` r
 # Check sampler diagnostics (divergences, treedepth, E-BFMI)
@@ -1278,17 +1282,17 @@ scalar_recovery <-
     ## # A tibble: 11 × 8
     ##    variable       true_value median  `2.5%` `97.5%` covered_95  rhat ess_bulk
     ##    <chr>               <dbl>  <dbl>   <dbl>   <dbl> <lgl>      <dbl>    <dbl>
-    ##  1 log_alpha            1.5  1.55   1.27     1.83   TRUE       1.000    1954.
-    ##  2 beta_scaled          0.45 0.485  0.385    0.592  TRUE       1.00     1909.
-    ##  3 sigma_proc           0.15 0.140  0.0884   0.232  TRUE       1.00     3030.
-    ##  4 mu_logit_s           2    1.94   1.56     2.47   TRUE       1.00     2428.
-    ##  5 sigma_logit_s        0.3  0.229  0.00913  0.788  TRUE       1.00      826.
-    ##  6 mu_log_init          8    7.77   7.35     8.21   TRUE       1.00     3293.
-    ##  7 sigma_log_init       0.25 0.431  0.247    0.946  TRUE       1.00     3320.
-    ##  8 p_age[1]             0.1  0.102  0.0906   0.113  TRUE       1.000    3362.
-    ##  9 p_age[2]             0.4  0.420  0.401    0.441  FALSE      1.00     9165.
-    ## 10 p_age[3]             0.45 0.427  0.407    0.446  FALSE      1.00     6326.
-    ## 11 p_age[4]             0.05 0.0508 0.0426   0.0600 TRUE       1.00     4959.
+    ##  1 log_alpha            1.5  1.77   1.51     2.05   FALSE       1.00    2558.
+    ##  2 beta_scaled          0.45 0.517  0.430    0.612  TRUE        1.00    2490.
+    ##  3 sigma_proc           0.15 0.163  0.107    0.257  TRUE        1.00    3269.
+    ##  4 mu_logit_s           2    1.75   1.41     2.20   TRUE        1.00    2863.
+    ##  5 sigma_logit_s        0.3  0.179  0.00685  0.657  TRUE        1.00    1045.
+    ##  6 mu_log_init          8    7.83   7.56     8.11   TRUE        1.00    2937.
+    ##  7 sigma_log_init       0.25 0.246  0.126    0.634  TRUE        1.00    3101.
+    ##  8 p_age[1]             0.1  0.111  0.0991   0.124  TRUE        1.00    4708.
+    ##  9 p_age[2]             0.4  0.391  0.371    0.410  TRUE        1.00    8480.
+    ## 10 p_age[3]             0.45 0.445  0.425    0.464  TRUE        1.00    6826.
+    ## 11 p_age[4]             0.05 0.0531 0.0450   0.0621 TRUE        1.00    8000.
 
 ``` r
 # 3. Extract time-series posteriors (N_run & N_spawn)
@@ -1315,7 +1319,7 @@ cat(sprintf(
 ```
 
     ## 
-    ## 95% Credible Interval Coverage: 97.5% (39 / 40 state estimates)
+    ## 95% Credible Interval Coverage: 100.0% (40 / 40 state estimates)
 
 ``` r
 # 4. Plot posterior intervals vs. ground truth

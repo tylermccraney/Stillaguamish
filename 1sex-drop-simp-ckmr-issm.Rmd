@@ -194,11 +194,15 @@ model {
 
 generated quantities {
   vector[T] log_lik;
+  vector[T] N_morts;          // Total pre-spawn mortalities per year
   array[T] int Rc_rep;
   array[T] int Rm_rep;
   array[T] int Rcm_rep;
 
   for (t in 1:T) {
+    // Direct posterior draw of pre-spawn mortalities
+    N_morts[t] = N_run[t] - N_spawn[t];
+
     log_lik[t] = 0;
 
     if (C[t] > 0 && Rc[t] >= 0 && Mc[t] > 0) {
