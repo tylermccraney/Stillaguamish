@@ -118,6 +118,8 @@ Mc_obs[10] <- -9L; Mm_obs[10] <- -9L; C_obs[10] <- -9L; Rc_obs[10] <- -9L; Rm_ob
 
 Mc_obs[6] <- -9L; Rc_obs[6] <- -9L; R_cm_obs[6] <- -9L
 
+age_obs[c(6, 10), ] <- 0L
+
 # 5. Package data list ready for stan
 stan_data <- list(
   T = T_years,
@@ -146,8 +148,6 @@ truth <- list(
 
 str(stan_data)
 
-stan_data$age_obs[10,] <- 0L
-
 #
 # 1. Compile & fit the stan model
 mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
@@ -158,7 +158,7 @@ fit <- mod$sample(
   iter_warmup = 1000,
   iter_sampling = 1000,
   adapt_delta = 0.99,
-  max_treedepth = 13
+  max_treedepth = 11
 )
 
 # Check sampler diagnostics (divergences, treedepth, E-BFMI)
@@ -184,6 +184,7 @@ truth_vec <- c(
   mu_log_init, sigma_log_init,
   truth$p_age
 )
+
 (
   scalar_recovery <- 
     scalar_summary %>%
@@ -476,6 +477,8 @@ Mc_obs[10] <- -9L; Mm_obs[10] <- -9L; C_obs[10] <- -9L; Rc_obs[10] <- -9L; Rm_ob
 
 Mc_obs[6] <- -9L; Rc_obs[6] <- -9L; R_cm_obs[6] <- -9L
 
+age_obs[c(6, 10), ] <- 0L
+
 # 6. Package data for cmdstanr
 stan_data <- list(
   T = T_years,
@@ -491,8 +494,6 @@ stan_data <- list(
   age_obs = age_obs
 )
 
-stan_data$age_obs[10,] <- 0L
-
 truth <- list(
   N_run = N_run_true,
   N_spawn = N_spawn_true,
@@ -504,7 +505,7 @@ truth <- list(
 )
 
 # Inspect how C_t fluctuates
-print(data.frame(
+data.frame(
   year = 1:T_years,
   N_run = N_run_true,
   N_spawn = N_spawn_true,
@@ -512,7 +513,7 @@ print(data.frame(
   Rc_obs = Rc_obs,
   Rm_obs = Rm_obs,
   R_cm = R_cm_obs
-))
+)
 
 fit <- mod$sample(
   data = stan_data,
@@ -520,7 +521,7 @@ fit <- mod$sample(
   iter_warmup = 1000,
   iter_sampling = 1000,
   adapt_delta = 0.99,
-  max_treedepth = 13
+  max_treedepth = 11
 )
 
 # Check sampler diagnostics (divergences, treedepth, E-BFMI)

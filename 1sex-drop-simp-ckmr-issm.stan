@@ -88,6 +88,7 @@ transformed parameters {
   vector<lower=0>[T] N_spawn;
   vector<lower=0>[T] N_run;
   vector<lower=0, upper=1>[T] s;
+  vector[T] log_jac_run;
   vector[T] log_Recruits_expected;
   vector[T] log_N_run_expected;
 
@@ -97,12 +98,16 @@ transformed parameters {
     // Uncoupled pre-spawn survival
     s[t] = inv_logit(mu_logit_s + sigma_logit_s * z_logit_s[t]);
 
-    // Smoothly enforce N_run[t] > U_mig[t]
+    // Smoothly enforce N_run[t] > U_mig[t] with scale = 5.0 & exact Jacobian
     real N_run_raw = N_spawn[t] / s[t];
     if (U_mig[t] > 0) {
-      N_run[t] = U_mig[t] + log1p_exp(N_run_raw - U_mig[t]);
+      real diff = (N_run_raw - U_mig[t]) / 5.0;
+      N_run[t] = U_mig[t] + 5.0 * log1p_exp(diff);
+      // d(N_run)/d(N_run_raw) = inv_logit(diff)
+      log_jac_run[t] = log_inv_logit(diff) + log(N_run_raw) - log(N_run[t]);
     } else {
       N_run[t] = N_run_raw;
+      log_jac_run[t] = 0;
     }
 
     log_Recruits_expected[t] = log(N_spawn[t]) + log_alpha - beta_scaled * (N_spawn[t] / 1000.0);
@@ -128,7 +133,8 @@ model {
   sigma_proc ~ exponential(6.5);
 
   mu_log_init ~ normal(8, 1);
-  sigma_log_init ~ normal(0.25, 0.10);
+  // sigma_log_init ~ normal(0.25, 0.10);
+  sigma_log_init ~ exponential(2.0);
 
   mu_logit_s ~ normal(2.0, 1.0);
   sigma_logit_s ~ exponential(3.5);
@@ -136,14 +142,14 @@ model {
 
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 
-  // Process Model & Jacobian
+  // Process Model & Complete Jacobian for d(log N_run) / d(log_mu_spawn)
   for (t in 1:T) {
     if (t <= max_age) {
       log(N_run[t]) ~ normal(mu_log_init, sigma_log_init);
     } else {
       log(N_run[t]) ~ normal(log_N_run_expected[t], sigma_proc);
     }
-    target += log_mu_spawn[t] - log(N_spawn[t]);
+    target += log_mu_spawn[t] - log(N_spawn[t]) + log_jac_run[t];
   }
 
   // Integrated Observation Model (CKMR + Migrant-Carcass MR + Age)

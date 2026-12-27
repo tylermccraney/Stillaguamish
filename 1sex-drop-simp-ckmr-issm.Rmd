@@ -100,6 +100,7 @@ transformed parameters {
   vector<lower=0>[T] N_spawn;
   vector<lower=0>[T] N_run;
   vector<lower=0, upper=1>[T] s;
+  vector[T] log_jac_run;
   vector[T] log_Recruits_expected;
   vector[T] log_N_run_expected;
 
@@ -109,12 +110,16 @@ transformed parameters {
     // Uncoupled pre-spawn survival
     s[t] = inv_logit(mu_logit_s + sigma_logit_s * z_logit_s[t]);
 
-    // Smoothly enforce N_run[t] > U_mig[t]
+    // Smoothly enforce N_run[t] > U_mig[t] with scale = 5.0 & exact Jacobian
     real N_run_raw = N_spawn[t] / s[t];
     if (U_mig[t] > 0) {
-      N_run[t] = U_mig[t] + log1p_exp(N_run_raw - U_mig[t]);
+      real diff = (N_run_raw - U_mig[t]) / 5.0;
+      N_run[t] = U_mig[t] + 5.0 * log1p_exp(diff);
+      // d(N_run)/d(N_run_raw) = inv_logit(diff)
+      log_jac_run[t] = log_inv_logit(diff) + log(N_run_raw) - log(N_run[t]);
     } else {
       N_run[t] = N_run_raw;
+      log_jac_run[t] = 0;
     }
 
     log_Recruits_expected[t] = log(N_spawn[t]) + log_alpha - beta_scaled * (N_spawn[t] / 1000.0);
@@ -140,7 +145,8 @@ model {
   sigma_proc ~ exponential(6.5);
 
   mu_log_init ~ normal(8, 1);
-  sigma_log_init ~ normal(0.25, 0.10);
+  // sigma_log_init ~ normal(0.25, 0.10);
+  sigma_log_init ~ exponential(2.0);
 
   mu_logit_s ~ normal(2.0, 1.0);
   sigma_logit_s ~ exponential(3.5);
@@ -148,14 +154,14 @@ model {
 
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 
-  // Process Model & Jacobian
+  // Process Model & Complete Jacobian for d(log N_run) / d(log_mu_spawn)
   for (t in 1:T) {
     if (t <= max_age) {
       log(N_run[t]) ~ normal(mu_log_init, sigma_log_init);
     } else {
       log(N_run[t]) ~ normal(log_N_run_expected[t], sigma_proc);
     }
-    target += log_mu_spawn[t] - log(N_spawn[t]);
+    target += log_mu_spawn[t] - log(N_spawn[t]) + log_jac_run[t];
   }
 
   // Integrated Observation Model (CKMR + Migrant-Carcass MR + Age)
@@ -348,6 +354,8 @@ Mc_obs[10] <- -9L; Mm_obs[10] <- -9L; C_obs[10] <- -9L; Rc_obs[10] <- -9L; Rm_ob
 
 Mc_obs[6] <- -9L; Rc_obs[6] <- -9L; R_cm_obs[6] <- -9L
 
+age_obs[c(6, 10), ] <- 0L
+
 # 5. Package data list ready for stan
 stan_data <- list(
   T = T_years,
@@ -376,8 +384,6 @@ truth <- list(
 
 str(stan_data)
 
-stan_data$age_obs[10,] <- 0L
-
 #
 # 1. Compile & fit the stan model
 mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
@@ -388,7 +394,7 @@ fit <- mod$sample(
   iter_warmup = 1000,
   iter_sampling = 1000,
   adapt_delta = 0.99,
-  max_treedepth = 13
+  max_treedepth = 11
 )
 
 # Check sampler diagnostics (divergences, treedepth, E-BFMI)
@@ -499,6 +505,8 @@ ggplot(plot_df, aes(x = year)) +
     strip.text = element_text(face = "bold"))
 
 #
+color_scheme_set("viridis")
+
 # Helper function to run PPCs for a single recapture stream
 run_ppc_stream <- function(y_obs, rep_var_name, stream_title, fit_obj) {
   # 1. Filter out missing years (-9)
@@ -712,6 +720,8 @@ Mc_obs[10] <- -9L; Mm_obs[10] <- -9L; C_obs[10] <- -9L; Rc_obs[10] <- -9L; Rm_ob
 
 Mc_obs[6] <- -9L; Rc_obs[6] <- -9L; R_cm_obs[6] <- -9L
 
+age_obs[c(6, 10), ] <- 0L
+
 # 6. Package data for cmdstanr
 stan_data <- list(
   T = T_years,
@@ -726,8 +736,6 @@ stan_data <- list(
   R_cm = R_cm_obs,
   age_obs = age_obs
 )
-
-stan_data$age_obs[10,] <- 0L
 
 truth <- list(
   N_run = N_run_true,
@@ -756,7 +764,7 @@ fit <- mod$sample(
   iter_warmup = 1000,
   iter_sampling = 1000,
   adapt_delta = 0.99,
-  max_treedepth = 13
+  max_treedepth = 11
 )
 
 # Check sampler diagnostics (divergences, treedepth, E-BFMI)
