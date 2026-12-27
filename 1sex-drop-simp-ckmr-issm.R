@@ -7,21 +7,28 @@ library(viridisLite)
 
 # 1. Dimensions & true biological parameters
 T_years <- 20
+
 ages <- c(2L, 3L, 4L, 5L)
+
 A <- length(ages)
+
 max_age <- max(ages)
 
 # True Ricker & process parameters
 log_alpha <- 1.5
+
 beta_scaled <- 0.45
+
 sigma_proc <- 0.15
 
 # Initial run size parameters (years 1..max_age)
 mu_log_init <- 8   # ~3,000 returning adults
+
 sigma_log_init <- 0.25
 
 # Hierarchical pre-spawn survival parameters
 mu_logit_s <- 2    # plogis(2) ≈ 0.88 survival from migration to spawning
+
 sigma_logit_s <- 0.3
 
 # True age-at-return proportions (matching Dirichlet prior scale)
@@ -29,9 +36,13 @@ p_age <- c(0.10, 0.40, 0.45, 0.05)
 
 # 2. Simulate latent population dynamics
 N_run_true <- numeric(T_years)
+
 N_spawn_true <- numeric(T_years)
+
 s_true <- numeric(T_years)
+
 log_R_exp <- numeric(T_years)
+
 age_props_cal <- matrix(0, nrow = T_years, ncol = A)
 
 # Years 1 to max_age: initialize N_run
@@ -71,13 +82,19 @@ for (t in (max_age + 1):T_years) {
 # 3. Simulate sampling & hypergeometric observations
 # Sampling effort per year (adjust to test sparse/missing data)
 C_obs <- rep(1000L, T_years) # Unique parents inferred from smolts
+
 Mc_obs <- rep(200L, T_years) # Genotyped carcasses
+
 Mm_obs <- rep(200L, T_years) # Genotyped migrants
+
 n_aged <- (Mc_obs + Mm_obs) * 0.5 # Adults aged per year
 
 Rc_obs <- integer(T_years)
+
 Rm_obs <- integer(T_years)
+
 R_cm_obs <- integer(T_years)
+
 age_obs <- matrix(0L, nrow = T_years, ncol = A)
 
 for (t in 1:T_years) {
@@ -211,7 +228,7 @@ truth_vec <- c(
 )
 
 
-# 3. Extract time-series posteriors (N_run & N_spawn)
+# 3. Extract time-series posteriors (e.g., N_run; N_spawn)
 extract_ts_post <- function(fit_obj, param_name, truth_vals) {
   fit_obj$summary(
     variables = param_name,
@@ -350,10 +367,12 @@ ppc_rc / ppc_rm / ppc_rcm +
     title = "CKMR-SSM Posterior Predictive Checks (Observed vs. Replicated Matches)",
     theme = theme(plot.title = element_text(face = "bold", size = 14), legend.position = "bottom"))
 
+
+
+
 # Simulation 2: Individual-Based Model / Pedigree Simulation (Misspecification Stress-Test)
 # This is a mechanistic, agent-based operating model that simulates individual adult life histories, sex ratios, Dirichlet-multinomial reproductive skew (`alpha_fec`), sex-biased pre-spawn survival (`fem_surv_offset`), and capture across sampling events. It is designed to violate some assumptions of our model (e.g., no sex) so we can get some sense if estimates are robust in real-world settings.    
 
-#
 # 1. Dimensions & true biological parameters
 T_years
 
@@ -626,14 +645,6 @@ plot_df <-
       ordered = TRUE
     ),
     covered_95 = true_value >= q025 & true_value <= q975)
-
-cat(sprintf(
-  "\n95%% Credible Interval Coverage: %.1f%% (%d / %d state estimates)\n",
-  mean(plot_df$covered_95) * 100,
-  sum(plot_df$covered_95),
-  nrow(plot_df)
-))
-
 
 cat(sprintf(
   "\n95%% Credible Interval Coverage: %.1f%% (%d / %d state estimates)\n",
