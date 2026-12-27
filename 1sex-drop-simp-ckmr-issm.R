@@ -611,3 +611,183 @@ ppc_rcm <- run_ppc_stream(stan_data$R_cm, "Rcm_rep", "Migrant-to-Carcass MR (R_c
     title = "CKMR-SSM Posterior Predictive Checks (Observed vs. Replicated Matches)",
     theme = theme(plot.title = element_text(face = "bold", size = 14))
   )
+
+
+
+
+# #
+# library(tidyverse)
+# library(cmdstanr)
+# library(furrr)
+# 
+# plan(multisession, workers = parallel::detectCores() - 2)
+# 
+# # 1. Define the 8-scenario design grid
+# design_grid <- tribble(
+#   ~scenario, ~label,                      ~alpha_fec, ~fem_surv_offset, ~miss_mode,
+#   "S1",      "Ideal / Model-Matched",     100.0,      0.0,              "none",
+#   "S2",      "Baseline (Realistic)",      1.5,        0.0,              "moderate",
+#   "S3",      "Moderate Skew",             0.8,        0.0,              "moderate",
+#   "S4",      "Severe Sweepstakes Skew",   0.3,        0.0,              "moderate",
+#   "S5",      "Female Survival Advantage", 1.5,        0.8,              "moderate",
+#   "S6",      "Male Survival Advantage",   1.5,       -0.8,              "moderate",
+#   "S7",      "Data-Sparse Monitoring",    1.5,        0.0,              "sparse",
+#   "S8",      "Worst-Case Compound",       0.3,        0.8,              "sparse"
+# ) %>%
+#   crossing(rep_id = 1:50) %>%
+#   mutate(seed = 10000 + row_number())
+# 
+# # 2. Pre-compile Stan model once before parallel dispatch
+# mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
+# 
+# # 3. Single-replicate runner returning tidy scalar + state summaries
+# run_one_rep <- function(scenario, label, alpha_fec, fem_surv_offset, miss_mode, rep_id, seed) {
+#   set.seed(seed)
+#   
+#   # -> Call your IBM generator function here:
+#   sim <- simulate_ibm_ckmr(
+#     alpha_fec = alpha_fec,
+#     fem_surv_offset = fem_surv_offset,
+#     miss_mode = miss_mode
+#   )
+#   
+#   fit <- mod$sample(
+#     data = sim$stan_data,
+#     init = make_init_fn(sim$stan_data),
+#     chains = 4,
+#     parallel_chains = 1,   # Parallelize across replicates, not within chains!
+#     iter_warmup = 750,
+#     iter_sampling = 750,
+#     adapt_delta = 0.90,
+#     refresh = 0,
+#     show_messages = FALSE
+#   )
+#   
+#   diag <- fit$diagnostic_summary(quiet = TRUE)
+#   
+#   # Extract summaries & join ground truth
+#   fit$summary(
+#     variables = c("log_alpha", "beta_scaled", "sigma_proc", "mu_logit_s", "p_age", "N_run", "N_spawn"),
+#     median, ~quantile(.x, probs = c(0.025, 0.975)), rhat, ess_bulk
+#   ) %>%
+#     left_join(sim$truth_tbl, by = "variable") %>%
+#     mutate(
+#       scenario = scenario,
+#       label = label,
+#       rep_id = rep_id,
+#       n_divergent = sum(diag$num_divergent),
+#       max_rhat = max(rhat, na.rm = TRUE),
+#       min_ess = min(ess_bulk, na.rm = TRUE)
+#     )
+# }
+# 
+# # 4. Execute in parallel & aggregate metrics
+# raw_results <- future_pmap_dfr(
+#   design_grid,
+#   run_one_rep,
+#   .options = furrr_options(seed = TRUE)
+# )
+# 
+# summary_metrics <- raw_results %>%
+#   filter(n_divergent == 0, max_rhat < 1.01) %>%
+#   mutate(
+#     rel_err = (median - true_value) / true_value,
+#     covered = true_value >= `2.5%` & true_value <= `97.5%`,
+#     rel_width = (`97.5%` - `2.5%`) / true_value
+#   ) %>%
+#   group_by(scenario, label, param_group) %>%
+#   summarise(
+#     n_converged = n_distinct(rep_id),
+#     MRE = median(rel_err),
+#     RRMSE = sqrt(mean(rel_err^2)),
+#     Coverage_95 = mean(covered),
+#     Rel_CI_Width = median(rel_width),
+#     .groups = "drop"
+#   )
+
+
+
+
+
+
+# # Wrapper Function to Simulate an Individual-Based Model (IBM) for CKMR
+# #
+# # @param n_init Integer. Initial population size.
+# # @param n_years Integer. Total years to simulate (including burn-in).
+# # @param burn_in Integer. Years to discard before sampling begins.
+# # @param survival_rates Numeric vector. Annual survival probabilities (e.g., c(juvenile, adult)).
+# # @param fecundity Numeric. Mean offspring per reproductive adult per year.
+# # @param sample_size Integer. Number of individuals sampled per year post burn-in.
+# # @param lethal_sampling Logical. Whether sampled individuals are removed from the population.
+# # @param seed Integer (optional). Random seed for reproducibility.
+# #
+# # @return A list containing:
+# #   - `samples`: Data frame of sampled individuals (ID, birth year, sample year, sex, age).
+# #   - `pedigree`: Full pedigree table (ID, mother_ID, father_ID, birth_year).
+# #   - `kin_pairs`: Identified Parent-Offspring Pairs (POPs) and Half-Sibling Pairs (HSPs).
+# #   - `pop_trajectory`: Annual total and adult abundance across the simulation.
+# simulate_ibm_ckmr <- function(
+#     n_init = 1000,
+#     n_years = 30,
+#     burn_in = 15,
+#     survival_rates = c(juvenile = 0.75, adult = 0.85),
+#     fecundity = 1.2,
+#     sample_size = 50,
+#     lethal_sampling = FALSE,
+#     seed = NULL
+# ) {
+#   if (!is.null(seed)) set.seed(seed)
+#   
+#   # 1. Initialize Population & Pedigree Tracking
+#   pop <- init_population(n_init = n_init, start_year = 1)
+#   pedigree <- pop[, c("id", "mother_id", "father_id", "birth_year", "sex")]
+#   samples_list <- list()
+#   pop_trajectory <- numeric(n_years)
+#   
+#   # 2. Run Annual Demographic Loop
+#   for (yr in seq_len(n_years)) {
+#     
+#     # Step A: Reproduction (generates new offspring & updates pedigree)
+#     offspring <- simulate_reproduction(pop, current_year = yr, fecundity = fecundity)
+#     if (nrow(offspring) > 0) {
+#       pop <- rbind(pop, offspring)
+#       pedigree <- rbind(pedigree, offspring[, c("id", "mother_id", "father_id", "birth_year", "sex")])
+#     }
+#     
+#     # Step B: Sampling (if past burn-in period)
+#     if (yr > burn_in && nrow(pop) > 0) {
+#       n_to_sample <- min(sample_size, nrow(pop))
+#       sampled_idx <- sample(seq_len(nrow(pop)), size = n_to_sample, replace = FALSE)
+#       
+#       yr_samples <- pop[sampled_idx, ]
+#       yr_samples$sample_year <- yr
+#       yr_samples$age_at_sample <- yr - yr_samples$birth_year
+#       samples_list[[length(samples_list) + 1]] <- yr_samples
+#       
+#       if (lethal_sampling) {
+#         pop <- pop[-sampled_idx, ]
+#       }
+#     }
+#     
+#     # Step C: Survival & Aging
+#     pop <- simulate_survival(pop, current_year = yr, survival_rates = survival_rates)
+#     pop_trajectory[yr] <- nrow(pop)
+#     
+#     if (nrow(pop) == 0) {
+#       warning(sprintf("Population went extinct at year %d.", yr))
+#       break
+#     }
+#   }
+#   
+#   # 3. Compile Samples & Extract True Kin Pairs (POPs & HSPs)
+#   samples_df <- do.call(rbind, samples_list)
+#   kin_pairs <- extract_ckmr_kin_pairs(samples_df, pedigree)
+#   
+#   # 4. Return Structured Output
+#   return(list(
+#     samples = samples_df,
+#     pedigree = pedigree,
+#     kin_pairs = kin_pairs,
+#     pop_trajectory = data.frame(year = seq_len(n_years), abundance = pop_trajectory)
+#   ))
+# }
