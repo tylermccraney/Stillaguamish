@@ -142,7 +142,7 @@ model {
 
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 
-  // Process Model & Complete Jacobian for d(log N_run) / d(log_mu_spawn)
+  // Process model & complete Jacobian for d(log N_run) / d(log_mu_spawn)
   for (t in 1:T) {
     if (t <= max_age) {
       log(N_run[t]) ~ normal(mu_log_init, sigma_log_init);
@@ -152,7 +152,7 @@ model {
     target += log_mu_spawn[t] - log(N_spawn[t]) + log_jac_run[t];
   }
 
-  // Integrated Observation Model (CKMR + Migrant-Carcass MR + Age)
+  // Integrated observation model (CKMR + migrant-carcass MR + age)
   for (t in 1:T) {
     // 1. Carcass CKMR (requires smolts + carcasses)
     if (C[t] > 0 && Rc[t] >= 0 && Mc[t] > 0) {
@@ -164,7 +164,7 @@ model {
       target += hyper_cont_lpmf(Rm[t] | N_run[t], C[t], Mm[t]);
     }
 
-    // 3. Within-season Migrant-to-Carcass Mark-Recapture (works WITH OR WITHOUT smolts)
+    // 3. Within-season migrant-to-carcass MR (works WITH OR WITHOUT smolts)
     if (R_cm[t] >= 0 && Mm[t] > 0 && Mc[t] > 0) {
       target += hyper_cont_lpmf(R_cm[t] | N_run[t], Mm[t], Mc[t]);
     }
