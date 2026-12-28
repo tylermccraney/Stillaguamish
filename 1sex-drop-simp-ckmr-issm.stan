@@ -63,8 +63,11 @@ transformed data {
 
 parameters {
   // Unconstrained log unobserved spawners
-  vector[T] log_mu_spawn;
-
+  // vector[T] log_mu_spawn;
+  
+  // Capping at 17 (~24 million fish) prevents exp() overflow but stays uninformative
+  vector<upper=17>[T] log_mu_spawn;
+  
   // Pre-spawn survival parameters (hierarchical on logit scale)
   real mu_logit_s;
   real<lower=0> sigma_logit_s;
@@ -72,7 +75,7 @@ parameters {
 
   // Ricker stock-recruitment parameters
   real log_alpha;
-  real<lower=0> beta_scaled;
+  real<lower=0, upper=10> beta_scaled; // Prevents Ricker exponent from underflowing to -Inf
   real<lower=0> sigma_proc;
 
   // Initial log run size prior hyperparameters (years 1..max_age)
@@ -91,7 +94,7 @@ transformed parameters {
   vector[T] log_jac_run;
   vector[T] log_Recruits_expected;
   vector[T] log_N_run_expected;
-
+  
   for (t in 1:T) {
     N_spawn[t] = U_spawn[t] + mu_spawn[t];
 
@@ -110,7 +113,8 @@ transformed parameters {
       log_jac_run[t] = 0;
     }
 
-    log_Recruits_expected[t] = log(N_spawn[t]) + log_alpha - beta_scaled * (N_spawn[t] / 1000.0);
+    real raw_log_R = log(N_spawn[t]) + log_alpha - beta_scaled * (N_spawn[t] / 1000.0);
+    log_Recruits_expected[t] = fmax(-50.0, raw_log_R);
   }
 
   for (t in 1:max_age) {
@@ -132,13 +136,15 @@ model {
   beta_scaled ~ exponential(2.0);
   sigma_proc ~ exponential(6.5);
 
-  mu_log_init ~ normal(8, 1);
-  // sigma_log_init ~ normal(0.25, 0.10);
+  mu_log_init ~ normal(8.0, 3.0);
   sigma_log_init ~ exponential(2.0);
 
   mu_logit_s ~ normal(2.0, 1.0);
   sigma_logit_s ~ exponential(3.5);
   z_logit_s ~ std_normal();
+
+  // Weakly informative regularizer on log unobserved spawners to keep warmup proposals bounded
+  log_mu_spawn ~ normal(8.0, 3.0);
 
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
 

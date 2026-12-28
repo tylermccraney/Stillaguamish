@@ -1,6 +1,7 @@
 library(cmdstanr)
 library(posterior)
 library(tidyverse)
+library(furrr)
 library(bayesplot)
 library(patchwork)
 library(viridisLite)
@@ -180,12 +181,61 @@ data.frame(
   N_spawn = N_spawn_true
 )
 
+# Safe initialization function
+init_fun <- function(stan_data) {
+  T_yrs <- stan_data$`T`
+  A <- stan_data$A
+  
+  # Compute exact lower bounds matching Stan's transformed data block
+  U_spawn <- numeric(T_yrs)
+  U_mig <- numeric(T_yrs)
+  
+  for (t in seq_len(T_yrs)) {
+    C_t <- stan_data$C[t]
+    Mc_t <- stan_data$Mc[t]
+    Rc_t <- stan_data$Rc[t]
+    Mm_t <- stan_data$Mm[t]
+    Rm_t <- stan_data$Rm[t]
+    Rcm_t <- stan_data$R_cm[t]
+    
+    U_spawn[t] <- if (C_t > 0 && Rc_t >= 0 && Mc_t > 0) (C_t - Rc_t + Mc_t) else 0
+    u_ckmr_mig <- if (C_t > 0 && Rm_t >= 0 && Mm_t > 0) (C_t - Rm_t + Mm_t) else 0
+    u_mr_cm <- if (Rcm_t >= 0 && Mm_t > 0 && Mc_t > 0) (Mm_t - Rcm_t + Mc_t) else 0
+    U_mig[t] <- max(u_ckmr_mig, u_mr_cm)
+  }
+  
+  # Return a chain-specific initializer function for cmdstanr
+  function(chain_id = 1) {
+    # Start N_spawn safely above both U_spawn and U_mig so hyper_cont_lpmf never hits -Inf
+    target_spawn <- pmax(1500, U_spawn * 1.5, U_mig * 1.5)
+    mu_spawn_init <- pmax(200, target_spawn - U_spawn) * exp(rnorm(T_yrs, 0, 0.15))
+    
+    # Jitter initial simplex around prior mode and normalize
+    p_raw <- c(0.10, 0.40, 0.45, 0.05) * exp(rnorm(A, 0, 0.1))
+    
+    list(
+      log_mu_spawn = log(mu_spawn_init),
+      mu_logit_s = rnorm(1, 2.0, 0.2),
+      sigma_logit_s = runif(1, 0.15, 0.35),
+      z_logit_s = rnorm(T_yrs, 0, 0.2),
+      log_alpha = rnorm(1, 1.5, 0.15),
+      beta_scaled = runif(1, 0.3, 0.6),
+      sigma_proc = runif(1, 0.10, 0.25),
+      mu_log_init = rnorm(1, 8.0, 0.2),
+      sigma_log_init = runif(1, 0.15, 0.30),
+      p_age = p_raw / sum(p_raw)
+    )
+  }
+}
+
+
 # 1. Compile & fit the stan model
 mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
 
 fit <- mod$sample(
   data = stan_data,
-  parallel_chains = 4,
+  parallel_chains = 4, 
+  init = init_fun(stan_data),
   iter_warmup = 1000,
   iter_sampling = 1000,
   adapt_delta = 0.99,
@@ -210,13 +260,12 @@ scalar_summary <- fit$summary(
 ))
 
 # Attach ground truth values for quick comparison
-(
 truth_vec <- c(
   truth$log_alpha, truth$beta_scaled, truth$sigma_proc,
   mu_logit_s, sigma_logit_s,
   mu_log_init, sigma_log_init,
   truth$p_age
-))
+)
 
 (
   scalar_recovery <- 
@@ -251,7 +300,7 @@ df_spawn <- extract_ts_post(fit, "N_spawn", truth$N_spawn)
 # Annotate years with missing data (-9) to see how the integrated SSM bridges gaps
 missing_notes <- 
   tibble(
-    year = 1:stan_data$T,
+    year = 1:stan_data$`T`,
     data_status = case_when(
       stan_data$C == -9 & stan_data$Mm == -9 ~ "No Data",
       stan_data$C == -9 ~ "No Smolts",
@@ -266,7 +315,7 @@ plot_df <-
     parameter = factor(
       parameter, 
       levels = c("N_run", "N_morts", "N_spawn"),
-      labels = c("Total Run (N_run)", "Pre-Spawn Mortality (N_morts)", "Escapement (N_spawn)"), 
+      labels = c("Migration (N_run)", "Mortality (N_morts)", "Escapement (N_spawn)"), 
       ordered = TRUE
     ),
     covered_95 = true_value >= q025 & true_value <= q975)
@@ -416,7 +465,7 @@ n_aged_target <- 200L # Target adults aged per year
 alpha_fec <- 1.5
 
 # Pre-spawn survival selectivity (0 = random mortality; >0 = females survive better)
-fem_surv_offset <- 0.0
+fem_surv_offset <- 0.1
 
 # 3. Initialize Storage
 N_run_true <- integer(T_years)
@@ -593,6 +642,7 @@ data.frame(
 
 fit <- mod$sample(
   data = stan_data,
+  init = init_fun(stan_data),
   parallel_chains = 4,
   iter_warmup = 1000,
   iter_sampling = 1000,
@@ -610,13 +660,12 @@ scalar_summary <- fit$summary(
 )
 
 # Attach ground truth values for quick comparison
-(
-  truth_vec <- c(
-    truth$log_alpha, truth$beta_scaled, truth$sigma_proc,
-    mu_logit_s, sigma_logit_s,
-    mu_log_init, sigma_log_init,
-    truth$p_age
-  ))
+truth_vec <- c(
+  truth$log_alpha, truth$beta_scaled, truth$sigma_proc,
+  mu_logit_s, sigma_logit_s,
+  mu_log_init, sigma_log_init,
+  truth$p_age
+)
 
 (
   scalar_recovery <- 
@@ -641,7 +690,7 @@ plot_df <-
     parameter = factor(
       parameter, 
       levels = c("N_run", "N_morts", "N_spawn"),
-      labels = c("Total Run (N_run)", "Pre-Spawn Mortality (N_morts)", "Escapement (N_spawn)"), 
+      labels = c("Migration (N_run)", "Mortality (N_morts)", "Escapement (N_spawn)"), 
       ordered = TRUE
     ),
     covered_95 = true_value >= q025 & true_value <= q975)
@@ -680,9 +729,11 @@ ppc_rc / ppc_rm / ppc_rcm +
 
 
 
-#
-library(furrr)
 
+
+
+
+#
 plan(multisession, workers = parallel::detectCores() - 2)
 
 # 1. Define the 8-scenario design grid
@@ -701,7 +752,7 @@ design_grid <- tribble(
   mutate(seed = 10000 + row_number())
 
 # 2. Compile Stan model
-# mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
+mod <- cmdstan_model("1sex-drop-simp-ckmr-issm.stan")
 
 # 3. Single-replicate runner returning tidy scalar + state summaries
 run_one_rep <- function(scenario, label, alpha_fec, fem_surv_offset, miss_mode, rep_id, seed) {
@@ -932,7 +983,7 @@ simulate_ibm_ckmr <- function(
 
 
 make_init_fn <- function(stan_data) {
-  T_yrs <- stan_data$T
+  T_yrs <- stan_data$`T`
   A <- stan_data$A
   
   # Compute exact lower bounds matching Stan's transformed data block
@@ -1020,52 +1071,60 @@ plot_metrics <- summary_metrics %>%
   )
 
 # Panel A: Median Relative Error (Bias)
-p_mre <- ggplot(plot_metrics, aes(x = MRE * 100, y = scenario_label, color = param_group)) +
+p_mre <- 
+  ggplot(plot_metrics, aes(x = MRE * 100, y = scenario_label, fill = param_group, shape = param_group)) +
   geom_vline(xintercept = 0, linetype = "dashed", color = "grey40") +
-  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
-  scale_color_viridis_d(option = "D", end = 0.9) +
+  geom_point(size = 3, position = position_dodge(width = 0.5), colour = "white") +
+  scale_fill_viridis_d(option = "D", end = 0.9) +
+  scale_shape_manual(values = c(21:25, 21:22)) +
   labs(
     title = "A. Relative Bias (MRE)",
     subtitle = "0% = unbiased",
     x = "Median Relative Error (%)",
     y = NULL,
-    color = "Parameter"
+    fill = "Parameter", 
+    shape = "Parameter"
   ) +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank(), legend.position = "bottom")
 
 # Panel B: Relative Root Mean Square Error (Accuracy / Precision)
-p_rrmse <- ggplot(plot_metrics, aes(x = RRMSE * 100, y = scenario_label, color = param_group)) +
-  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
-  scale_color_viridis_d(option = "D", end = 0.9) +
+p_rrmse <- 
+  ggplot(plot_metrics, aes(x = RRMSE * 100, y = scenario_label, fill = param_group, shape = param_group)) +
+  geom_point(size = 3, position = position_dodge(width = 0.5), colour = "white") +
+  scale_fill_viridis_d(option = "D", end = 0.9) +
+  scale_shape_manual(values = c(21:25, 21:22)) +
   labs(
     title = "B. Total Error (RRMSE)",
-    subtitle = "Lower = higher accuracy & precision",
+    subtitle = "Lower = better accuracy & precision",
     x = "Relative RMSE (%)",
     y = NULL,
-    color = "Parameter"
+    fill = "Parameter", 
+    shape = "Parameter"
   ) +
   theme_minimal(base_size = 11) +
   theme(axis.text.y = element_blank(), panel.grid.minor = element_blank(), legend.position = "bottom")
 
 # Panel C: 95% Credible Interval Calibration
-p_cov <- ggplot(plot_metrics, aes(x = Coverage_95 * 100, y = scenario_label, color = param_group)) +
+p_cov <- 
+  ggplot(plot_metrics, aes(x = Coverage_95 * 100, y = scenario_label, fill = param_group, shape = param_group)) +
   geom_vline(xintercept = 95, linetype = "dashed", color = "grey40") +
-  geom_point(size = 2.8, position = position_dodge(width = 0.5)) +
-  scale_color_viridis_d(option = "D", end = 0.9) +
-  # coord_cartesian(xlim = c(0, 100)) +
+  geom_point(size = 3, position = position_dodge(width = 0.5), colour = "white") +
+  scale_fill_viridis_d(option = "D", end = 0.9) +
+  scale_shape_manual(values = c(21:25, 21:22)) +
   labs(
     title = "C. 95% Interval Coverage",
     subtitle = "Dashed line = nominal 95%",
     x = "Empirical Coverage (%)",
     y = NULL,
-    color = "Parameter"
+    fill = "Parameter", 
+    shape = "Parameter"
   ) +
   theme_minimal(base_size = 11) +
   theme(axis.text.y = element_blank(), panel.grid.minor = element_blank(), legend.position = "bottom")
 
 # Combine into a single figure
-(p_mre + p_rrmse + p_cov) +
+p_mre + p_rrmse + p_cov +
   plot_layout(guides = "collect") +
   plot_annotation(
     title = "CKMR-ISSM Simulation Stress-Test Across 8 Scenarios",
