@@ -465,7 +465,7 @@ n_aged_target <- 200L # Target adults aged per year
 alpha_fec <- 1.5
 
 # Pre-spawn survival selectivity (0 = random mortality; >0 = females survive better)
-fem_surv_offset <- 0.1
+fem_surv_offset <- 0.2
 
 # 3. Initialize Storage
 N_run_true <- integer(T_years)
@@ -767,7 +767,7 @@ run_one_rep <- function(scenario, label, alpha_fec, fem_surv_offset, miss_mode, 
 
   fit <- mod$sample(
     data = sim$stan_data,
-    init = make_init_fn(sim$stan_data),
+    init = init_fun(sim$stan_data),
     chains = 4,
     parallel_chains = 1,
     iter_warmup = 1000,
@@ -982,51 +982,51 @@ simulate_ibm_ckmr <- function(
 }
 
 
-make_init_fn <- function(stan_data) {
-  T_yrs <- stan_data$`T`
-  A <- stan_data$A
-  
-  # Compute exact lower bounds matching Stan's transformed data block
-  U_spawn <- numeric(T_yrs)
-  U_mig <- numeric(T_yrs)
-  
-  for (t in seq_len(T_yrs)) {
-    C_t <- stan_data$C[t]
-    Mc_t <- stan_data$Mc[t]
-    Rc_t <- stan_data$Rc[t]
-    Mm_t <- stan_data$Mm[t]
-    Rm_t <- stan_data$Rm[t]
-    Rcm_t <- stan_data$R_cm[t]
-    
-    U_spawn[t] <- if (C_t > 0 && Rc_t >= 0 && Mc_t > 0) (C_t - Rc_t + Mc_t) else 0
-    u_ckmr_mig <- if (C_t > 0 && Rm_t >= 0 && Mm_t > 0) (C_t - Rm_t + Mm_t) else 0
-    u_mr_cm <- if (Rcm_t >= 0 && Mm_t > 0 && Mc_t > 0) (Mm_t - Rcm_t + Mc_t) else 0
-    U_mig[t] <- max(u_ckmr_mig, u_mr_cm)
-  }
-  
-  # Return a function called once per MCMC chain by cmdstanr
-  function(chain_id = 1) {
-    # Target initial N_spawn safely above both U_spawn and U_mig
-    target_spawn <- pmax(1500, U_spawn * 1.5, U_mig * 1.5)
-    mu_spawn_init <- pmax(200, target_spawn - U_spawn) * exp(rnorm(T_yrs, 0, 0.15))
-    
-    # Draw simplex on [0.1, 0.9] scale and normalize
-    p_raw <- c(0.10, 0.40, 0.45, 0.05) * exp(rnorm(A, 0, 0.1))
-    
-    list(
-      log_mu_spawn = log(mu_spawn_init),
-      mu_logit_s = rnorm(1, 2.0, 0.2),
-      sigma_logit_s = runif(1, 0.15, 0.35),
-      z_logit_s = rnorm(T_yrs, 0, 0.2),
-      log_alpha = rnorm(1, 1.5, 0.15),
-      beta_scaled = runif(1, 0.3, 0.6),
-      sigma_proc = runif(1, 0.10, 0.25),
-      mu_log_init = rnorm(1, 8.0, 0.2),
-      sigma_log_init = runif(1, 0.15, 0.30),
-      p_age = p_raw / sum(p_raw)
-    )
-  }
-}
+# make_init_fn <- function(stan_data) {
+#   T_yrs <- stan_data$`T`
+#   A <- stan_data$A
+#   
+#   # Compute exact lower bounds matching Stan's transformed data block
+#   U_spawn <- numeric(T_yrs)
+#   U_mig <- numeric(T_yrs)
+#   
+#   for (t in seq_len(T_yrs)) {
+#     C_t <- stan_data$C[t]
+#     Mc_t <- stan_data$Mc[t]
+#     Rc_t <- stan_data$Rc[t]
+#     Mm_t <- stan_data$Mm[t]
+#     Rm_t <- stan_data$Rm[t]
+#     Rcm_t <- stan_data$R_cm[t]
+#     
+#     U_spawn[t] <- if (C_t > 0 && Rc_t >= 0 && Mc_t > 0) (C_t - Rc_t + Mc_t) else 0
+#     u_ckmr_mig <- if (C_t > 0 && Rm_t >= 0 && Mm_t > 0) (C_t - Rm_t + Mm_t) else 0
+#     u_mr_cm <- if (Rcm_t >= 0 && Mm_t > 0 && Mc_t > 0) (Mm_t - Rcm_t + Mc_t) else 0
+#     U_mig[t] <- max(u_ckmr_mig, u_mr_cm)
+#   }
+#   
+#   # Return a function called once per MCMC chain by cmdstanr
+#   function(chain_id = 1) {
+#     # Target initial N_spawn safely above both U_spawn and U_mig
+#     target_spawn <- pmax(1500, U_spawn * 1.5, U_mig * 1.5)
+#     mu_spawn_init <- pmax(200, target_spawn - U_spawn) * exp(rnorm(T_yrs, 0, 0.15))
+#     
+#     # Draw simplex on [0.1, 0.9] scale and normalize
+#     p_raw <- c(0.10, 0.40, 0.45, 0.05) * exp(rnorm(A, 0, 0.1))
+#     
+#     list(
+#       log_mu_spawn = log(mu_spawn_init),
+#       mu_logit_s = rnorm(1, 2.0, 0.2),
+#       sigma_logit_s = runif(1, 0.15, 0.35),
+#       z_logit_s = rnorm(T_yrs, 0, 0.2),
+#       log_alpha = rnorm(1, 1.5, 0.15),
+#       beta_scaled = runif(1, 0.3, 0.6),
+#       sigma_proc = runif(1, 0.10, 0.25),
+#       mu_log_init = rnorm(1, 8.0, 0.2),
+#       sigma_log_init = runif(1, 0.15, 0.30),
+#       p_age = p_raw / sum(p_raw)
+#     )
+#   }
+# }
 
 
 # 4. Execute in parallel & aggregate metrics
@@ -1035,6 +1035,8 @@ raw_results <- future_pmap_dfr(
   run_one_rep,
   .options = furrr_options(seed = TRUE)
 )
+
+saveRDS(object = raw_results, file = "raw-results.Rds")
 
 summary_metrics <- raw_results %>%
   filter(n_divergent == 0, max_rhat < 1.01) %>%
