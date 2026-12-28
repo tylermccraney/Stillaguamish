@@ -56,15 +56,12 @@ transformed data {
 
     // Minimum unique run members known from migrating CKMR and/or migrant-carcass MR
     real u_ckmr_mig = (C[t] > 0 && Rm[t] >= 0 && Mm[t] > 0) ? (C[t] - Rm[t] + Mm[t]) : 0;
-    real u_mr_cm    = (R_cm[t] >= 0 && Mm[t] > 0 && Mc[t] > 0) ? (Mm[t] - R_cm[t] + Mc[t]) : 0;
-    U_mig[t]        = fmax(u_ckmr_mig, u_mr_cm);
+    real u_mr_cm = (R_cm[t] >= 0 && Mm[t] > 0 && Mc[t] > 0) ? (Mm[t] - R_cm[t] + Mc[t]) : 0;
+    U_mig[t] = fmax(u_ckmr_mig, u_mr_cm);
   }
 }
 
 parameters {
-  // Unconstrained log unobserved spawners
-  // vector[T] log_mu_spawn;
-  
   // Capping at 17 (~24 million fish) prevents exp() overflow but stays uninformative
   vector<upper=17>[T] log_mu_spawn;
   
@@ -143,7 +140,7 @@ model {
   sigma_logit_s ~ exponential(3.5);
   z_logit_s ~ std_normal();
 
-  // Weakly informative regularizer on log unobserved spawners to keep warmup proposals bounded
+  // Weakly informative regularizing prior on log unobserved spawners to keep warmup proposals bounded
   log_mu_spawn ~ normal(8.0, 3.0);
 
   p_age ~ dirichlet([1.0, 4.0, 4.5, 0.5]');
